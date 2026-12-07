@@ -125,6 +125,19 @@ h1{font-size:34px;line-height:41px;font-weight:700;margin:4px 0 2px;letter-spaci
 .addr-suggest b{display:block;font-weight:500}
 .addr-suggest small{display:block;color:var(--label2);font-size:14px}
 .addr-suggest .osm{display:block;padding:4px 16px 8px 0;font-size:11px;color:var(--label3);text-align:right}
+.dict-lead{font-size:15px;line-height:21px;margin:4px 4px 8px}
+.dict-steps{margin:0 4px 16px 22px;padding:0;font-size:15px;line-height:21px;display:grid;gap:8px}
+.dict-steps a{color:var(--blue)}
+.big-btn{width:100%;min-height:50px;border-radius:14px;background:var(--blue);color:#fff;font-weight:600;font-size:17px}
+.big-btn:disabled{opacity:.4}
+.dict-mic{display:grid;justify-items:center;gap:12px;padding:12px 0 20px;text-align:center}
+.dict-mic p{margin:0;color:var(--label2);font-size:15px;line-height:21px;min-height:63px}
+.rec-btn{width:84px;height:84px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;box-shadow:0 6px 20px color-mix(in srgb,var(--blue) 40%,transparent);transition:transform .15s}
+.rec-btn:active{transform:scale(.94)}
+.rec-btn.on{background:var(--red);animation:recPulse 1.4s ease-in-out infinite}
+.rec-btn.busy{opacity:.5;pointer-events:none}
+@keyframes recPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 45%,transparent)}50%{box-shadow:0 0 0 16px transparent}}
+@media (prefers-reduced-motion: reduce){.rec-btn.on{animation:none}}
 .warn{margin:8px 16px 0;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--orange) 16%,var(--card-solid));display:grid;gap:4px;font-size:15px;line-height:20px}
 .warn span{color:var(--label2)}
 .warn button{justify-self:start;color:var(--blue);font-weight:600;min-height:44px}
@@ -340,6 +353,9 @@ h1{background:linear-gradient(90deg,var(--label) 0%,color-mix(in srgb,var(--labe
       <button class="circle-btn plain" id="searchBtn" aria-label="Suchen">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       </button>
+      <button class="circle-btn plain" id="micBtn" aria-label="Eintrag sprechen">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
       <button class="circle-btn primary" id="addBtn" aria-label="Neuer Eintrag">
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14M3 10h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
     </button>
@@ -441,6 +457,11 @@ h1{background:linear-gradient(90deg,var(--label) 0%,color-mix(in srgb,var(--labe
     <div class="field"><label for="sHome">Zuhause</label><input id="sHome" placeholder="Straße Nr., Ort" autocomplete="street-address"></div>
   </div>
   <p class="hint">Von hier aus berechnet die App bei jedem Termin mit Adresse automatisch, wie lange du mit dem Auto brauchst und wann du losfahren musst. Routen: OpenStreetMap (ohne aktuellen Verkehr).</p>
+  <div class="section-title">Sprechen (KI)</div>
+  <div class="form-group">
+    <div class="field"><label for="sKey">Groq-Schlüssel</label><input id="sKey" placeholder="gsk_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+  </div>
+  <p class="hint">Damit wertet die kostenlose KI von Groq aus, was du sprichst oder einfügst. Schlüssel bekommst du auf <a href="https://console.groq.com/keys" target="_blank" rel="noopener" style="color:var(--blue)">console.groq.com/keys</a>.</p>
   <div class="section-title">Wetter</div>
   <div class="form-group">
     <div class="field"><label for="sCity">Wohnort</label><input id="sCity" placeholder="z. B. Dresden" autocomplete="address-level2"></div>
@@ -469,6 +490,34 @@ h1{background:linear-gradient(90deg,var(--label) 0%,color-mix(in srgb,var(--labe
   <p class="hint" id="backupHint">Deine Einträge liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, zum Beispiel in iCloud Drive.</p>
 </section>
 
+<section class="sheet" id="dictSheet" role="dialog" aria-modal="true" aria-labelledby="dictTitle">
+  <div class="grabber" aria-hidden="true"></div>
+  <div class="sheet-bar">
+    <button id="dictCancel">Abbrechen</button>
+    <h3 id="dictTitle">Sprechen</h3>
+    <span style="width:44px"></span>
+  </div>
+  <div id="dictSetup" class="hidden">
+    <p class="dict-lead">Für die Auswertung nutzt die App die kostenlose KI von Groq. Dafür brauchst du einmalig einen eigenen Schlüssel:</p>
+    <ol class="dict-steps">
+      <li>Öffne <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> und melde dich mit deinem Google-Konto an.</li>
+      <li>Tippe auf <b>Create API Key</b>, gib einen Namen ein (z. B. Planer) und tippe auf <b>Submit</b>.</li>
+      <li>Kopiere den Schlüssel (beginnt mit gsk_) und füge ihn hier ein.</li>
+    </ol>
+    <div class="form-group"><div class="field"><label for="dictKey">Schlüssel</label><input id="dictKey" placeholder="gsk_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div></div>
+    <button class="big-btn" id="dictKeySave">Speichern</button>
+    <p class="hint" style="margin-top:12px">Kostenlos, ohne Kreditkarte. Der Schlüssel bleibt nur auf deinem iPhone.</p>
+  </div>
+  <div id="dictMain">
+    <div class="dict-mic">
+      <button id="recBtn" class="rec-btn" aria-label="Aufnahme starten"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <p id="recState"></p>
+    </div>
+    <div class="form-group"><div class="field"><label for="dictText" class="sr">Text</label><textarea id="dictText" placeholder="Oder hier schreiben bzw. eine WhatsApp-Nachricht einfügen"></textarea></div></div>
+    <button class="big-btn" id="dictGo" disabled>Eintrag erstellen</button>
+    <p class="hint" id="dictHint" style="margin-top:12px"></p>
+  </div>
+</section>
 <section class="sheet" id="searchSheet" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
   <div class="grabber" aria-hidden="true"></div>
   <div class="sheet-bar">
@@ -1170,7 +1219,7 @@ $('view').addEventListener('click', onListClick);
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
 // ---------- Eingabe-Blatt ----------
-const sheet = $('sheet'), setSheet = $('setSheet'), searchSheet = $('searchSheet'), backdrop = $('backdrop');
+const sheet = $('sheet'), setSheet = $('setSheet'), searchSheet = $('searchSheet'), dictSheet = $('dictSheet'), backdrop = $('backdrop');
 function drawColors(){ $('colors').innerHTML = COLORS.map(([n,c]) => `<button data-color="${n}" aria-label="${esc(labelOf(n))}" aria-pressed="false"><span style="--c:${c}"></span></button>`).join(''); }
 function setColor(n){ color = n; $('colorLabel').textContent = labelOf(n); document.querySelectorAll('#colors button').forEach(b => b.setAttribute('aria-pressed', b.dataset.color===n)); }
 function setKind(k){
@@ -1455,7 +1504,7 @@ function openSheet(it, presetKind){
   searchSheet.classList.remove('open'); sheet.classList.add('open'); backdrop.classList.add('open');
   if (!it) setTimeout(() => $('fTitle').focus(), 300);
 }
-function closeSheets(){ [sheet, setSheet, searchSheet].forEach(s => s.classList.remove('open')); backdrop.classList.remove('open'); if (document.activeElement) document.activeElement.blur(); }
+function closeSheets(){ stopRec(true); [sheet, setSheet, searchSheet, dictSheet].forEach(s => s.classList.remove('open')); backdrop.classList.remove('open'); if (document.activeElement) document.activeElement.blur(); }
 function validate(){
   const ok = $('fTitle').value.trim() && (kind!=='termin' || $('fDate').value) && (kind!=='geburtstag' || $('fBday').value);
   $('saveBtn').disabled = !ok;
@@ -1554,7 +1603,7 @@ function drawTplList(){
 $('tplList').onclick = e => { const b = e.target.closest('[data-tpldel]'); if (b){ settings.templates.splice(+b.dataset.tpldel, 1); saveSettings(); drawTplList(); } };
 $('setBtn').onclick = () => {
   document.querySelectorAll('[data-label]').forEach(f => f.value = settings.labels[f.dataset.label] || '');
-  $('sState').value = settings.state; $('sHol').checked = settings.holidays; $('sCity').value = settings.city; $('sHome').value = settings.home || ''; $('sWx').value = settings.wx;
+  $('sState').value = settings.state; $('sHol').checked = settings.holidays; $('sCity').value = settings.city; $('sHome').value = settings.home || ''; $('sKey').value = settings.aiKey || ''; $('sWx').value = settings.wx;
   const lb = load('planer.lastBackup', 0);
   $('backupHint').textContent = 'Deine Einträge liegen nur auf diesem Gerät. Wichtig: Löschst du das Planer-Symbol vom Home-Bildschirm, löscht das iPhone auch die Einträge. Speichere deshalb ab und zu eine Sicherung, zum Beispiel in iCloud Drive.' + (lb ? ' Letzte Sicherung: ' + new Date(lb).toLocaleDateString('de-DE') + '.' : ' Du hast noch keine Sicherung gespeichert.');
   drawTplList();
@@ -1565,10 +1614,11 @@ $('labelFields').addEventListener('input', e => { const f = e.target.closest('[d
 $('labelFields').addEventListener('change', () => { saveSettings(); render(); });
 $('sState').onchange = () => { settings.state = $('sState').value; saveSettings(); render(); };
 $('sHol').onchange = () => { settings.holidays = $('sHol').checked; saveSettings(); render(); };
+$('sKey').addEventListener('change', () => { settings.aiKey = $('sKey').value.trim(); saveSettings(); });
 $('sHome').addEventListener('change', () => { settings.home = $('sHome').value.trim(); saveSettings(); });
 $('sCity').addEventListener('change', () => { settings.city = $('sCity').value.trim(); saveSettings(); render(); });
 $('sWx').onchange = () => { settings.wx = $('sWx').value; saveSettings(); render(); };
-$('setDone').onclick = () => { settings.city = $('sCity').value.trim(); settings.home = $('sHome').value.trim(); saveSettings(); closeSheets(); render(); }; // sichert auch noch nicht bestätigte Eingaben
+$('setDone').onclick = () => { settings.city = $('sCity').value.trim(); settings.home = $('sHome').value.trim(); settings.aiKey = $('sKey').value.trim(); saveSettings(); closeSheets(); render(); }; // sichert auch noch nicht bestätigte Eingaben
 
 // ---------- Datensicherung ----------
 $('backupSave').onclick = async () => {
@@ -1650,8 +1700,164 @@ $('backupFile').onchange = async () => {
   $('backupFile').value = '';
 };
 
+// ---------- Sprechen: Aufnahme -> Groq Whisper -> Groq KI -> fertiger Eintrag ----------
+const GROQ = 'https://api.groq.com/openai/v1';
+const AI_MODELS = ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
+const REC_HELP = 'Tippe und sprich, zum Beispiel:<br>„Morgen um drei Zahnarzt in Zittau“<br>„Bis Freitag Reifen wechseln lassen“';
+let rec = null, recChunks = [], recStream = null;
+function dictMsg(t){ $('dictHint').textContent = t || ''; }
+function openDict(){
+  closeSheets();
+  const hasKey = !!settings.aiKey;
+  $('dictSetup').classList.toggle('hidden', hasKey); $('dictMain').classList.toggle('hidden', !hasKey);
+  $('dictText').value = ''; $('dictGo').disabled = true; dictMsg('');
+  $('recState').innerHTML = REC_HELP;
+  dictSheet.classList.add('open'); backdrop.classList.add('open');
+}
+$('micBtn').onclick = openDict;
+$('dictCancel').onclick = closeSheets;
+$('dictKeySave').onclick = () => {
+  const k = $('dictKey').value.trim(); if (!k) return;
+  settings.aiKey = k; saveSettings(); openDict();
+};
+$('dictText').addEventListener('input', () => { $('dictGo').disabled = !$('dictText').value.trim(); });
+function stopRec(discard){
+  if (rec && rec.state !== 'inactive'){ if (discard) rec.onstop = null; rec.stop(); }
+  if (recStream){ recStream.getTracks().forEach(t => t.stop()); recStream = null; }
+  $('recBtn').classList.remove('on');
+}
+$('recBtn').onclick = async () => {
+  if (rec && rec.state === 'recording'){ stopRec(false); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder){ $('recState').textContent = 'Aufnehmen geht hier nicht. Tippe ins Textfeld und nutze das Mikrofon auf der Tastatur.'; return; }
+  try { recStream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch(e) { $('recState').textContent = 'Kein Zugriff aufs Mikrofon. Erlaube es in den iPhone-Einstellungen oder nutze das Mikrofon auf der Tastatur.'; return; }
+  const type = ['audio/mp4', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  rec = new MediaRecorder(recStream, type ? { mimeType: type } : undefined); recChunks = [];
+  rec.ondataavailable = e => { if (e.data.size) recChunks.push(e.data); };
+  rec.onstop = () => transcribe(new Blob(recChunks, { type: rec.mimeType || type || 'audio/mp4' }));
+  rec.start();
+  $('recBtn').classList.add('on'); $('recBtn').setAttribute('aria-label', 'Aufnahme beenden');
+  $('recState').textContent = 'Ich höre zu … Tippe noch mal, wenn du fertig bist.';
+};
+async function groq(path, body, isForm){
+  const r = await fetch(GROQ + path, { method:'POST', headers: Object.assign({ Authorization: 'Bearer ' + settings.aiKey }, isForm ? {} : { 'Content-Type': 'application/json' }), body: isForm ? body : JSON.stringify(body) });
+  if (!r.ok){ const e = new Error('http'); e.status = r.status; try { e.detail = (await r.json()).error; } catch(_) {} throw e; }
+  return r.json();
+}
+function aiError(e){
+  if (e.status === 401) return 'Der Schlüssel stimmt nicht. Prüfe ihn in den Einstellungen unter „Sprechen (KI)“.';
+  if (e.status === 429) return 'Die kostenlose KI ist gerade ausgelastet oder dein Tageslimit ist erreicht. Versuch es gleich noch mal.';
+  if (!navigator.onLine) return 'Keine Internetverbindung.';
+  return 'Das hat nicht geklappt. Versuch es noch mal.';
+}
+async function transcribe(blob){
+  $('recBtn').classList.add('busy'); $('recState').textContent = 'Wird aufgeschrieben …';
+  try {
+    const ext = /mp4/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm';
+    let j;
+    for (const m of ['whisper-large-v3-turbo', 'whisper-large-v3']){
+      const f = new FormData(); f.append('file', blob, 'aufnahme.' + ext); f.append('model', m); f.append('language', 'de'); f.append('response_format', 'json');
+      try { j = await groq('/audio/transcriptions', f, true); break; } catch(e) { if (e.status !== 404 && e.status !== 400) throw e; }
+    }
+    const t = (j && j.text || '').trim();
+    $('dictText').value = ($('dictText').value.trim() ? $('dictText').value.trim() + ' ' : '') + t;
+    $('dictGo').disabled = !$('dictText').value.trim();
+    $('recState').textContent = t ? 'Verstanden: „' + t + '“' : 'Ich habe nichts verstanden. Versuch es noch mal.';
+    if (t) $('dictGo').click();
+  } catch(e) { $('recState').textContent = aiError(e); }
+  $('recBtn').classList.remove('busy'); $('recBtn').setAttribute('aria-label', 'Aufnahme starten');
+}
+function aiPrompt(){
+  const now = new Date(), wd = now.toLocaleDateString('de-DE', { weekday:'long' });
+  const labels = Object.entries(settings.labels || {}).map(([k, v]) => `${k} = ${v}`).join(', ');
+  return `Du bist der Assistent eines Kalender- und To-do-Planers. Heute ist ${wd}, der ${today()}, es ist ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} Uhr (Zeitzone Europe/Berlin).
+Der Nutzer diktiert Text oder fügt eine Nachricht (z. B. aus WhatsApp) ein. Filtere daraus alle Termine und Aufgaben heraus. Ignoriere Füllwörter, Begrüßungen und Nebensächliches.
+Regeln:
+- "termin": etwas an einem festen Tag (Arzt, Treffen, Feier, Dienst, Friseur). Uhrzeit nur, wenn genannt. "um drei" ohne Zusatz bedeutet 15:00; kleine Zahlen meinen am Tag eher den Nachmittag, außer es klingt nach Morgen ("früh", "morgens").
+- "todo": eine Aufgabe ohne feste Uhrzeit (kaufen, erledigen, anrufen, abholen, bezahlen). "bis Freitag" wird zur frist. Einkaufslisten werden ein todo "Einkaufen" mit unteraufgaben, Mengen als "3x Milch".
+- "geburtstag": nur wenn ausdrücklich der Geburtstag einer Person gemeint ist; datum = der Geburtstag.
+- Relative Angaben (morgen, übermorgen, nächsten Montag, in 2 Wochen, Ende des Monats) in echte Daten umrechnen. Ein Wochentag allein meint das nächste Vorkommen ab heute.
+- titel: kurz und klar auf Deutsch (z. B. "Zahnarzt", "Reifen wechseln"), ohne Datum und ohne Ort.
+- ort: Ort, Adresse oder Name des Ortes so genau wie genannt (z. B. "Zahnarzt Dr. Müller, Zittau"), sonst null.
+- farbe: ${labels ? 'eine passende Farbe aus dieser Liste, falls eine passt: ' + labels + '; sonst null' : 'null'}.
+Antworte NUR mit JSON in genau dieser Form:
+{"eintraege":[{"art":"termin|todo|geburtstag","titel":"","datum":"JJJJ-MM-TT oder null","bis":"JJJJ-MM-TT oder null","uhrzeit":"HH:MM oder null","ende":"HH:MM oder null","frist":"JJJJ-MM-TT oder null","ort":null,"telefon":null,"notiz":null,"wiederholung":"daily|weekly|biweekly|monthly|yearly oder null","farbe":null,"unteraufgaben":[]}]}`;
+}
+async function aiParse(text){
+  let lastErr;
+  const models = [...new Set((settings.aiModel ? [settings.aiModel] : []).concat(AI_MODELS))];
+  for (const model of models){
+    try {
+      const j = await groq('/chat/completions', { model, temperature: 0.1, response_format: { type: 'json_object' },
+        messages: [{ role:'system', content: aiPrompt() }, { role:'user', content: text.slice(0, 4000) }] });
+      const raw = j.choices[0].message.content || '';
+      const data = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+      if (settings.aiModel !== model){ settings.aiModel = model; saveSettings(); }
+      return Array.isArray(data.eintraege) ? data.eintraege : [];
+    } catch(e) {
+      lastErr = e;
+      if (e.status === 401 || e.status === 429 || !navigator.onLine) throw e;
+      // Modell gibt es nicht (mehr) oder Antwort war kaputt: nächstes probieren
+    }
+  }
+  throw lastErr || new Error('ai');
+}
+const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isTime = v => typeof v === 'string' && /^\d{1,2}:\d{2}$/.test(v) ? v.padStart(5, '0') : '';
+async function resolvePlace(text){
+  if (!text) return '';
+  try {
+    const near = (await homeCoords()) || addrBias(), low = text.toLowerCase(), cat = POI_CATS.find(c => c[0].test(low));
+    const feats = (await photon(text, near)).concat(cat ? await photon(low.replace(cat[0], ' ').replace(/[,]/g, ' ').trim() || cat[3][0], near, cat[2]) : []);
+    const best = feats.filter(f => f.geometry).map(f => ({ f, km: kmBetween(near, [f.geometry.coordinates[1], f.geometry.coordinates[0]]) })).filter(x => x.km < 80).sort((a, b) => a.km - b.km)[0];
+    return best ? addrLabel(best.f.properties).full : text;
+  } catch(e) { return text; }
+}
+async function toItem(e){
+  const kind = ['termin','todo','geburtstag'].includes(e.art) ? e.art : (e.uhrzeit || e.datum ? 'termin' : 'todo');
+  const col = COLORS.some(c => c[0] === e.farbe) ? e.farbe : (kind === 'geburtstag' ? 'pink' : 'blau');
+  const it = { kind, title: String(e.titel || 'Ohne Titel').slice(0, 120), color: col, notes: e.notiz ? String(e.notiz) : '', addr: kind === 'geburtstag' ? '' : await resolvePlace(e.ort ? String(e.ort) : ''), tel: e.telefon ? String(e.telefon) : '' };
+  if (kind === 'termin'){
+    Object.assign(it, { date: isDate(e.datum) ? e.datum : today(), time: isTime(e.uhrzeit), repeat: REPEAT_NAMES[e.wiederholung] ? e.wiederholung : '' });
+    it.end = isDate(e.bis) && e.bis > it.date ? e.bis : '';
+    it.endTime = it.time ? (isTime(e.ende) || addMin(it.time, 60)) : '';
+  } else if (kind === 'todo'){
+    it.due = isDate(e.frist) ? e.frist : isDate(e.datum) ? e.datum : '';
+    it.subs = (Array.isArray(e.unteraufgaben) ? e.unteraufgaben : []).filter(Boolean).map(x => { const p = parseQty(String(x)); return newSub(p.t, p.qty); });
+  } else { it.date = isDate(e.datum) ? e.datum : today(); it.end = ''; it.time = ''; it.repeat = ''; }
+  return it;
+}
+async function travelFor(it){
+  try {
+    if (!it.addr || !it.time || !settings.home) return;
+    const home = await homeCoords(), dest = home && await geocodeOne(it.addr, home);
+    if (!dest) return;
+    const r = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${home[1]},${home[0]};${dest[1]},${dest[0]}?overview=false`)).json();
+    if (r.routes && r.routes[0]) it.travel = String(Math.ceil((Math.round(r.routes[0].duration / 60) * 1.1 + 3) / 5) * 5);
+  } catch(e) {}
+}
+$('dictGo').onclick = async () => {
+  const text = $('dictText').value.trim(); if (!text) return;
+  $('dictGo').disabled = true; dictMsg('Die KI wertet aus …');
+  try {
+    const list = await Promise.all((await aiParse(text)).slice(0, 15).map(toItem));
+    if (!list.length){ dictMsg('Darin habe ich keinen Termin und keine Aufgabe gefunden.'); $('dictGo').disabled = false; return; }
+    if (list.length === 1){
+      // Einen Eintrag zum Prüfen öffnen: dann nur noch auf „Hinzufügen“ tippen
+      closeSheets(); openSheet(list[0]);
+      editing = null; $('sheetTitle').textContent = 'Neuer Eintrag'; $('saveBtn').textContent = 'Hinzufügen'; $('deleteBtn').classList.add('hidden');
+      validate();
+      return;
+    }
+    await Promise.all(list.map(travelFor));
+    const added = list.map(it => ({ id: uid(), created: Date.now(), done: false, ...it }));
+    items.push(...added); save(); closeSheets(); render();
+    showToast(`${added.length} Einträge erstellt`, () => { items = items.filter(i => !added.includes(i)); save(); render(); });
+  } catch(e) { dictMsg(aiError(e)); $('dictGo').disabled = false; }
+};
+
 // Nach unten wischen schließt ein Blatt
-[sheet, setSheet, searchSheet].forEach(s => {
+[sheet, setSheet, searchSheet, dictSheet].forEach(s => {
   let sy = null;
   s.addEventListener('touchstart', e => { sy = s.scrollTop<=0 ? e.touches[0].clientY : null; }, {passive:true});
   s.addEventListener('touchend', e => { if (sy!==null && e.changedTouches[0].clientY - sy > 90) closeSheets(); sy = null; });
