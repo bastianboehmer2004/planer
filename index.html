@@ -109,6 +109,23 @@ h1{font-size:34px;line-height:41px;font-weight:700;margin:4px 0 2px;letter-spaci
 .field input::placeholder,.field textarea::placeholder{color:var(--label3)}
 .field input[type=date],.field input[type=time]{-webkit-appearance:none;appearance:none;color:var(--blue)}
 .clear-x{color:var(--label2);font-size:15px;min-height:44px}
+.pickrow{cursor:pointer}
+.pickrow label{flex:1;width:auto}
+.field input.pick{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:1;padding:0;margin:0;cursor:pointer;font-size:16px}
+.pill{flex:none;margin-left:auto;min-height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:10px;background:var(--fill);color:var(--label);font-size:17px;font-variant-numeric:tabular-nums;transition:background .15s}
+.pill.empty{color:var(--blue)}
+.pickrow:active .pill,.pickrow:focus-within .pill{background:var(--fill2);color:var(--blue)}
+.addr-suggest{border-top:.5px solid var(--sep);margin-left:16px}
+.addr-suggest:empty{display:none}
+.addr-suggest button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 16px 8px 0;text-align:left;border-bottom:.5px solid var(--sep)}
+.addr-suggest button:last-of-type{border-bottom:0}
+.addr-suggest svg{flex:none;color:var(--red)}
+.addr-suggest b{display:block;font-weight:500}
+.addr-suggest small{display:block;color:var(--label2);font-size:14px}
+.addr-suggest .osm{display:block;padding:4px 16px 8px 0;font-size:11px;color:var(--label3);text-align:right}
+.warn{margin:8px 16px 0;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--orange) 16%,var(--card-solid));display:grid;gap:4px;font-size:15px;line-height:20px}
+.warn span{color:var(--label2)}
+.warn button{justify-self:start;color:var(--blue);font-weight:600;min-height:44px}
 .hint{font-size:13px;line-height:18px;color:var(--label2);margin:-16px 16px 24px}
 .danger{width:100%;min-height:48px;background:var(--card);border-radius:12px;color:var(--red);font-weight:400}
 /* Toast */
@@ -326,6 +343,7 @@ h1{background:linear-gradient(90deg,var(--label) 0%,color-mix(in srgb,var(--labe
     </button>
     </div>
   </div>
+  <div id="safariWarn" class="warn hidden" role="note"><b>Du bist im Safari-Tab</b><span>Einträge hier landen nicht in der App auf deinem Home-Bildschirm. Öffne den Planer bitte immer über das Symbol auf dem Home-Bildschirm.</span><button id="safariOk">Verstanden</button></div>
   <main id="view"></main>
 </div>
 
@@ -363,21 +381,24 @@ h1{background:linear-gradient(90deg,var(--label) 0%,color-mix(in srgb,var(--labe
     <div class="field"><label for="fTitle" class="sr">Titel</label><input id="fTitle" class="full" placeholder="Titel" autocomplete="off" enterkeyhint="done"></div>
   </div>
   <div class="form-group" id="terminFields">
-    <div class="field"><label for="fDate">Datum</label><input id="fDate" type="date"></div>
-    <div class="field"><label for="fEnd">Bis</label><input id="fEnd" type="date"><button class="clear-x" id="clearEnd">Eintägig</button></div>
-    <div class="field"><label for="fTime">Uhrzeit</label><input id="fTime" type="time"><button class="clear-x" id="clearTime">Ganztägig</button></div>
-    <div class="field" id="endTimeField"><label for="fEndTime">Ende</label><input id="fEndTime" type="time"></div>
+    <div class="field pickrow"><label for="fDate">Datum</label><span class="pill" data-pill="fDate"></span><input id="fDate" type="date" class="pick"></div>
+    <div class="field"><label for="fMulti" class="grow">Mehrtägig</label><span class="switch"><input type="checkbox" id="fMulti"><span></span></span></div>
+    <div class="field pickrow" id="endDateField"><label for="fEnd">Bis</label><span class="pill" data-pill="fEnd"></span><input id="fEnd" type="date" class="pick"></div>
+    <div class="field"><label for="fAllDay" class="grow">Ganztägig</label><span class="switch"><input type="checkbox" id="fAllDay"><span></span></span></div>
+    <div class="field pickrow" id="timeField"><label for="fTime">Beginn</label><span class="pill" data-pill="fTime"></span><input id="fTime" type="time" class="pick"></div>
+    <div class="field pickrow" id="endTimeField"><label for="fEndTime">Ende</label><span class="pill" data-pill="fEndTime"></span><input id="fEndTime" type="time" class="pick"></div>
     <div class="field" id="travelField"><label for="fTravel">Fahrzeit</label><select id="fTravel" class="inline"><option value="">Keine</option><option value="5">5 Min.</option><option value="10">10 Min.</option><option value="15">15 Min.</option><option value="20">20 Min.</option><option value="25">25 Min.</option><option value="30">30 Min.</option><option value="40">40 Min.</option><option value="45">45 Min.</option><option value="60">1 Std.</option><option value="75">1 Std. 15 Min.</option><option value="90">1 Std. 30 Min.</option><option value="120">2 Std.</option></select></div>
     <div class="field"><label for="fRepeat">Wiederholen</label><select id="fRepeat" class="inline">
       <option value="">Nie</option><option value="daily">Täglich</option><option value="weekly">Wöchentlich</option><option value="biweekly">Alle 2 Wochen</option><option value="monthly">Monatlich</option><option value="yearly">Jährlich</option>
     </select></div>
   </div>
   <div class="form-group hidden" id="bdayFields">
-    <div class="field"><label for="fBday">Geburtstag</label><input id="fBday" type="date"></div>
+    <div class="field pickrow"><label for="fBday">Geburtstag</label><span class="pill" data-pill="fBday"></span><input id="fBday" type="date" class="pick"></div>
   </div>
   <p class="hint hidden" id="bdayHint">Der Geburtstag erscheint jedes Jahr im Kalender, mit dem Alter, das die Person wird.</p>
   <div class="form-group hidden" id="todoFields">
-    <div class="field"><label for="fDue">Fällig bis</label><input id="fDue" type="date"><button class="clear-x" id="clearDue">Keine Frist</button></div>
+    <div class="field"><label for="fHasDue" class="grow">Frist</label><span class="switch"><input type="checkbox" id="fHasDue"><span></span></span></div>
+    <div class="field pickrow" id="dueField"><label for="fDue">Fällig bis</label><span class="pill" data-pill="fDue"></span><input id="fDue" type="date" class="pick"></div>
   </div>
   <div class="form-group hidden" id="subFields">
     <div id="subList"></div>
@@ -389,7 +410,8 @@ h1{background:linear-gradient(90deg,var(--label) 0%,color-mix(in srgb,var(--labe
     <div class="colors" id="colors" role="group" aria-label="Farbe"></div>
   </div>
   <div class="form-group" id="placeFields">
-    <div class="field"><label for="fAddr">Adresse</label><input id="fAddr" placeholder="Straße, Ort" autocomplete="street-address"></div>
+    <div class="field"><label for="fAddr">Adresse</label><input id="fAddr" placeholder="Ort oder Adresse suchen" autocomplete="off" autocorrect="off" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-controls="addrSuggest" aria-expanded="false"></div>
+    <div id="addrSuggest" class="addr-suggest" role="listbox" aria-label="Adressvorschläge"></div>
     <div class="field"><label for="fTel">Telefon</label><input id="fTel" type="tel" placeholder="Nummer" autocomplete="tel"></div>
   </div>
   <div class="form-group">
@@ -464,7 +486,39 @@ const STATES = {BW:'Baden-Württemberg',BY:'Bayern',BE:'Berlin',BB:'Brandenburg'
 const REPEAT_NAMES = {daily:'täglich',weekly:'wöchentlich',biweekly:'alle 2 Wochen',monthly:'monatlich',yearly:'jährlich'};
 
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch(e) { return d; } };
-const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
+// Speichern: sofort im Browser-Speicher (localStorage) und zusätzlich als zweite Kopie in IndexedDB.
+// Fällt eine der beiden weg (iOS räumt manchmal auf), wird beim Start aus der anderen wiederhergestellt.
+let storeWarned = false, mirrorReady = false, mirrorTimer;
+const store = (k, v) => {
+  try { localStorage.setItem(k, JSON.stringify(v)); }
+  catch(e) { if (!storeWarned){ storeWarned = true; setTimeout(() => showToast('Speichern im Browser fehlgeschlagen. Bitte Sicherung erstellen!', false), 0); } }
+  if (mirrorReady){ clearTimeout(mirrorTimer); mirrorTimer = setTimeout(mirrorAll, 200); }
+};
+function idb(){
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(0);
+    const r = indexedDB.open('planer', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function mirrorAll(){
+  try {
+    const db = await idb(), tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv');
+    for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k.startsWith('planer.')) st.put(localStorage.getItem(k), k); }
+    await new Promise(r => { tx.oncomplete = tx.onerror = r; }); db.close();
+  } catch(e) {}
+}
+async function idbAll(){
+  const db = await idb(), out = {};
+  await new Promise((res, rej) => {
+    const c = db.transaction('kv').objectStore('kv').openCursor();
+    c.onsuccess = () => { const cur = c.result; if (cur){ out[cur.key] = cur.value; cur.continue(); } else res(); };
+    c.onerror = rej;
+  });
+  db.close(); return out;
+}
+const lsSavedAt = +localStorage.getItem('planer.savedAt') || 0;
 let items = load(KEY, []);
 items.forEach(i => { if (i.kind === 'aufgabe'){ i.kind = 'todo'; i.due = i.date || ''; delete i.date; delete i.time; } if (!i.color) i.color = 'blau'; });
 const settings = Object.assign({ state:'SN', holidays:true, labels:{}, city:'', wx:'termin', templates:[] }, load('planer.settings', {}));
@@ -476,8 +530,8 @@ let calMonth = new Date(); calMonth.setDate(1);
 let selDay = isoDate(new Date());
 let editing = null, kind = 'termin', color = 'blau', subsDraft = [], toastTimer, undoFn = null;
 
-function save(){ store(KEY, items); }
-function saveSettings(){ store('planer.settings', settings); }
+function save(){ store('planer.savedAt', Date.now()); store(KEY, items); }
+function saveSettings(){ store('planer.savedAt', Date.now()); store('planer.settings', settings); }
 function isoDate(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function addDays(iso, n){ const d = new Date(iso+'T12:00'); d.setDate(d.getDate()+n); return isoDate(d); }
 function daysBetween(a, b){ return Math.round((new Date(b+'T12:00') - new Date(a+'T12:00')) / 864e5); }
@@ -1162,7 +1216,80 @@ function drawSuggest(){
   const { qty, t } = parseQty($('subNew').value);
   $('subSuggest').innerHTML = suggestions(t.toLowerCase()).map(w => `<button class="chip" role="option" data-suggest="${esc(w)}">${subHtmlLabel({ qty, t:w })}</button>`).join('');
 }
-function updEndTime(){ $('endTimeField').classList.toggle('hidden', !$('fTime').value); $('travelField').classList.toggle('hidden', !$('fTime').value); }
+// ---------- Datum/Uhrzeit: ganze Zeile antippen, Wert rechts als Kapsel ----------
+const addMin = (t, m) => { const [h, mi] = t.split(':').map(Number); let x = ((h*60 + mi + m) % 1440 + 1440) % 1440; return String(Math.floor(x/60)).padStart(2,'0') + ':' + String(x%60).padStart(2,'0'); };
+function nextHour(){ const d = new Date(); return String((d.getHours()+1) % 24).padStart(2,'0') + ':00'; }
+function updPills(){
+  document.querySelectorAll('[data-pill]').forEach(p => {
+    const v = $(p.dataset.pill).value, isTime = $(p.dataset.pill).type === 'time';
+    p.textContent = v ? (isTime ? v + ' Uhr' : new Date(v+'T12:00').toLocaleDateString('de-DE', {weekday:'short', day:'numeric', month:'short', year:'numeric'})) : 'Wählen';
+    p.classList.toggle('empty', !v);
+  });
+}
+function updEndTime(){
+  const allDay = $('fAllDay').checked, multi = $('fMulti').checked;
+  ['timeField','endTimeField','travelField'].forEach(id => $(id).classList.toggle('hidden', allDay));
+  $('endDateField').classList.toggle('hidden', !multi);
+  $('dueField').classList.toggle('hidden', !$('fHasDue').checked);
+  updPills();
+}
+// ---------- Adress-Vorschläge (kostenlos über OpenStreetMap / Photon) ----------
+let addrTimer, addrReq = 0;
+function addrBias(){
+  const c = (settings.city && geo[settings.city]) || geo['@gps'];
+  return c ? c : [51.05, 13.74]; // ohne Wohnort: Mitte Sachsen
+}
+function addrLabel(p){
+  const street = [p.street, p.housenumber].filter(Boolean).join(' ');
+  const place = [p.postcode, p.city || p.town || p.village || p.district].filter(Boolean).join(' ');
+  const isStreet = p.type === 'street' || p.osm_key === 'highway';
+  const title = isStreet ? (p.name || street) : (p.name || street);
+  const sub = [!isStreet && p.name ? street : '', place].filter(Boolean).join(', ') || p.state || '';
+  return { title, sub, full: [title, sub].filter(Boolean).join(', ') };
+}
+async function addrSearch(){
+  const q = $('fAddr').value.trim(), box = $('addrSuggest'), my = ++addrReq;
+  if (q.length < 3 || !navigator.onLine){ box.innerHTML = ''; $('fAddr').setAttribute('aria-expanded', 'false'); return; }
+  try {
+    const [lat, lon] = addrBias();
+    const r = await fetch(`https://photon.komoot.io/api/?lang=de&limit=5&lat=${lat}&lon=${lon}&q=` + encodeURIComponent(q));
+    const j = await r.json();
+    if (my !== addrReq || document.activeElement !== $('fAddr')) return;
+    const seen = new Set();
+    const list = (j.features || []).map(f => addrLabel(f.properties)).filter(a => a.title && !seen.has(a.full) && seen.add(a.full));
+    box.innerHTML = list.map(a => `<button type="button" role="option" data-addr="${esc(a.full)}">${pinSvg}<span><b>${esc(a.title)}</b>${a.sub ? `<small>${esc(a.sub)}</small>` : ''}</span></button>`).join('')
+      + (list.length ? '<span class="osm">Vorschläge: © OpenStreetMap</span>' : '');
+    $('fAddr').setAttribute('aria-expanded', String(!!list.length));
+  } catch(e) { box.innerHTML = ''; }
+}
+$('fAddr').addEventListener('input', () => { clearTimeout(addrTimer); addrTimer = setTimeout(addrSearch, 280); });
+$('fAddr').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('fAddr')){ $('addrSuggest').innerHTML = ''; addrReq++; } }, 250));
+$('fAddr').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('fAddr').blur(); } });
+// pointerdown statt click, damit die Tastatur nicht vorher zuklappt und die Liste verschiebt
+$('addrSuggest').addEventListener('pointerdown', e => { const b = e.target.closest('[data-addr]'); if (!b) return; e.preventDefault(); $('fAddr').value = b.dataset.addr; $('addrSuggest').innerHTML = ''; addrReq++; $('fAddr').blur(); });
+
+let lastStart = '';
+document.querySelectorAll('input.pick').forEach(inp => {
+  // Am Computer öffnet ein Klick die Auswahl nicht von selbst; auf dem iPhone schon
+  inp.addEventListener('click', () => { if (!/iP(hone|ad|od)/.test(navigator.userAgent) && inp.showPicker) try { inp.showPicker(); } catch(e) {} });
+  inp.addEventListener('input', updPills); inp.addEventListener('change', updPills);
+});
+// Beginn verschieben verschiebt das Ende mit (wie im Apple-Kalender)
+$('fTime').addEventListener('change', () => {
+  const t = $('fTime').value, e = $('fEndTime').value;
+  if (!t){ $('fTime').value = lastStart || nextHour(); }
+  else if (e && lastStart){ $('fEndTime').value = addMin(e, toMin(t) - toMin(lastStart)); }
+  else if (!e){ $('fEndTime').value = addMin(t, 60); }
+  lastStart = $('fTime').value; updPills();
+});
+$('fAllDay').onchange = () => {
+  if (!$('fAllDay').checked && !$('fTime').value){ $('fTime').value = nextHour(); $('fEndTime').value = addMin($('fTime').value, 60); lastStart = $('fTime').value; }
+  updEndTime();
+};
+$('fMulti').onchange = () => { if ($('fMulti').checked && !($('fEnd').value > $('fDate').value)) $('fEnd').value = addDays($('fDate').value || today(), 1); updEndTime(); };
+$('fHasDue').onchange = () => { if ($('fHasDue').checked && !$('fDue').value) $('fDue').value = today(); updEndTime(); };
+$('fDate').addEventListener('change', () => { if (!$('fDate').value) $('fDate').value = today(); if ($('fMulti').checked && $('fEnd').value <= $('fDate').value) $('fEnd').value = addDays($('fDate').value, 1); updPills(); });
+$('fEnd').addEventListener('change', () => { if ($('fEnd').value && $('fEnd').value <= $('fDate').value) $('fEnd').value = addDays($('fDate').value, 1); updPills(); });
 function openSheet(it, presetKind){
   editing = it || null;
   $('sheetTitle').textContent = it ? 'Bearbeiten' : 'Neuer Eintrag';
@@ -1184,6 +1311,12 @@ function openSheet(it, presetKind){
   $('subNew').value = ''; $('subSuggest').innerHTML = ''; subPool = null;
   drawSubs(); drawColors();
   setColor(it ? it.color : (k==='geburtstag' ? 'pink' : 'blau'));
+  $('fAllDay').checked = it ? !it.time : false;
+  if (!it){ $('fTime').value = nextHour(); $('fEndTime').value = addMin($('fTime').value, 60); }
+  lastStart = $('fTime').value;
+  $('fMulti').checked = !!(it && it.end);
+  $('fHasDue').checked = !!(it && it.due);
+  $('addrSuggest').innerHTML = '';
   setKind(k); updEndTime();
   $('deleteBtn').classList.toggle('hidden', !it);
   searchSheet.classList.remove('open'); sheet.classList.add('open'); backdrop.classList.add('open');
@@ -1195,14 +1328,9 @@ function validate(){
   $('saveBtn').disabled = !ok;
 }
 ['fTitle','fDate','fBday'].forEach(id => { $(id).addEventListener('input', validate); $(id).addEventListener('change', validate); });
-$('fTime').addEventListener('change', updEndTime); $('fTime').addEventListener('input', updEndTime);
 $('fTitle').addEventListener('keydown', e => { if (e.key==='Enter' && !$('saveBtn').disabled) $('saveBtn').click(); });
 document.querySelectorAll('.seg[aria-label=Art] button').forEach(b => b.onclick = () => { setKind(b.dataset.kind); if (!editing) setColor(b.dataset.kind==='geburtstag' ? 'pink' : color==='pink' ? 'blau' : color); });
 $('colors').onclick = e => { const b = e.target.closest('[data-color]'); if (b) setColor(b.dataset.color); };
-$('clearTime').onclick = () => { $('fTime').value = ''; $('fEndTime').value = ''; updEndTime(); };
-$('clearEnd').onclick = () => { $('fEnd').value = ''; };
-$('fEnd').addEventListener('change', () => { if ($('fEnd').value && $('fEnd').value <= $('fDate').value) $('fEnd').value = ''; });
-$('clearDue').onclick = () => { $('fDue').value = ''; };
 function addSub({ qty, t } = parseQty($('subNew').value)){
   if (!t) return;
   // gleiche Sache nochmal eingegeben: Menge erhöhen statt doppelte Zeile
@@ -1227,12 +1355,13 @@ $('tplRow').onclick = e => {
   const t = settings.templates[+b.dataset.tpl];
   $('fTitle').value = t.title; $('fTime').value = t.time || ''; $('fEndTime').value = t.endTime || ''; $('fTravel').value = t.travel || ''; $('fAddr').value = t.addr || ''; $('fTel').value = t.tel || ''; $('fNotes').value = t.notes || '';
   if (t.subs) { subsDraft = t.subs.map(s => { const p = parseQty(s); return newSub(p.t, p.qty); }); drawSubs(); }
+  if (t.kind !== 'todo'){ $('fAllDay').checked = !t.time; lastStart = t.time || ''; }
   setColor(t.color); updEndTime(); validate();
 };
 $('tplSave').onclick = () => {
   const ttl = $('fTitle').value.trim();
   if (!ttl){ showToast('Gib zuerst einen Titel ein', false); return; }
-  settings.templates.push({ kind, title:ttl, travel:$('fTravel').value, time:$('fTime').value, endTime:$('fEndTime').value, color, addr:$('fAddr').value.trim(), tel:$('fTel').value.trim(), notes:$('fNotes').value.trim(), subs: kind==='todo' ? subsDraft.filter(s => s.t.trim()).map(subText) : undefined });
+  settings.templates.push({ kind, title:ttl, travel:$('fTravel').value, time:$('fAllDay').checked ? '' : $('fTime').value, endTime:$('fAllDay').checked ? '' : $('fEndTime').value, color, addr:$('fAddr').value.trim(), tel:$('fTel').value.trim(), notes:$('fNotes').value.trim(), subs: kind==='todo' ? subsDraft.filter(s => s.t.trim()).map(subText) : undefined });
   saveSettings(); drawTplRow(); showToast('Vorlage gespeichert', false);
 };
 $('cancelBtn').onclick = closeSheets; backdrop.onclick = closeSheets;
@@ -1241,8 +1370,9 @@ $('saveBtn').onclick = () => {
   if ($('subNew').value.trim()) addSub();
   const base = { kind, title:$('fTitle').value.trim(), color, notes:$('fNotes').value.trim() };
   let data;
-  if (kind==='termin') data = { ...base, date:$('fDate').value, end:($('fEnd').value > $('fDate').value ? $('fEnd').value : ''), time:$('fTime').value, endTime:$('fTime').value ? $('fEndTime').value : '', travel:$('fTime').value ? $('fTravel').value : '', repeat:$('fRepeat').value, addr:$('fAddr').value.trim(), tel:$('fTel').value.trim(), due:undefined, subs:undefined };
-  else if (kind==='todo') data = { ...base, due:$('fDue').value, addr:$('fAddr').value.trim(), tel:$('fTel').value.trim(), subs:subsDraft.filter(s => s.t.trim()), date:undefined, end:undefined, time:undefined, endTime:undefined, repeat:undefined };
+  const tm = $('fAllDay').checked ? '' : $('fTime').value;
+  if (kind==='termin') data = { ...base, date:$('fDate').value, end:($('fMulti').checked && $('fEnd').value > $('fDate').value ? $('fEnd').value : ''), time:tm, endTime:tm ? $('fEndTime').value : '', travel:tm ? $('fTravel').value : '', repeat:$('fRepeat').value, addr:$('fAddr').value.trim(), tel:$('fTel').value.trim(), due:undefined, subs:undefined };
+  else if (kind==='todo') data = { ...base, due:$('fHasDue').checked ? $('fDue').value : '', addr:$('fAddr').value.trim(), tel:$('fTel').value.trim(), subs:subsDraft.filter(s => s.t.trim()), date:undefined, end:undefined, time:undefined, endTime:undefined, repeat:undefined };
   else data = { ...base, date:$('fBday').value, end:'', time:'', repeat:'', addr:'', tel:'', due:undefined, subs:undefined };
   if (editing) Object.assign(editing, data);
   else items.push({ id: uid(), created: Date.now(), done:false, ...data });
@@ -1293,7 +1423,7 @@ $('setBtn').onclick = () => {
   document.querySelectorAll('[data-label]').forEach(f => f.value = settings.labels[f.dataset.label] || '');
   $('sState').value = settings.state; $('sHol').checked = settings.holidays; $('sCity').value = settings.city; $('sWx').value = settings.wx;
   const lb = load('planer.lastBackup', 0);
-  $('backupHint').textContent = 'Deine Einträge liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, zum Beispiel in iCloud Drive.' + (lb ? ' Letzte Sicherung: ' + new Date(lb).toLocaleDateString('de-DE') + '.' : ' Du hast noch keine Sicherung gespeichert.');
+  $('backupHint').textContent = 'Deine Einträge liegen nur auf diesem Gerät. Wichtig: Löschst du das Planer-Symbol vom Home-Bildschirm, löscht das iPhone auch die Einträge. Speichere deshalb ab und zu eine Sicherung, zum Beispiel in iCloud Drive.' + (lb ? ' Letzte Sicherung: ' + new Date(lb).toLocaleDateString('de-DE') + '.' : ' Du hast noch keine Sicherung gespeichert.');
   drawTplList();
   drawIcsColors();
   setSheet.classList.add('open'); backdrop.classList.add('open');
@@ -1393,9 +1523,31 @@ $('backupFile').onchange = async () => {
   s.addEventListener('touchend', e => { if (sy!==null && e.changedTouches[0].clientY - sy > 90) closeSheets(); sy = null; });
 });
 // Bei Rückkehr in die App (z. B. am nächsten Tag) neu zeichnen
-document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); else if (mirrorReady) mirrorAll(); });
+// iPhone: Safari-Tab und Home-Bildschirm-App haben getrennte Speicher
+if (/iP(hone|ad|od)/.test(navigator.userAgent) && navigator.standalone === false && !sessionStorage.getItem('planer.safariOk')) $('safariWarn').classList.remove('hidden');
+$('safariOk').onclick = () => { sessionStorage.setItem('planer.safariOk', 1); $('safariWarn').classList.add('hidden'); };
 
-save(); saveSettings();
+store(KEY, items); store('planer.settings', settings);
+// Zweitkopie prüfen: ist sie neuer als der Browser-Speicher (z. B. weil iOS diesen geleert hat), zurückholen
+(async () => {
+  try {
+    const m = await idbAll();
+    const mSavedAt = +m['planer.savedAt'] || 0;
+    const mItems = m[KEY] ? JSON.parse(m[KEY]) : [];
+    if (mSavedAt > lsSavedAt && mItems.length){
+      Object.entries(m).forEach(([k, v]) => { try { localStorage.setItem(k, v); } catch(e) {} });
+      items = mItems;
+      Object.keys(settings).forEach(k => delete settings[k]);
+      Object.assign(settings, JSON.parse(m['planer.settings'] || '{}'));
+      render();
+      showToast(items.length === 1 ? "1 Eintrag wiederhergestellt" : `${items.length} Einträge wiederhergestellt`, false);
+    }
+  } catch(e) {}
+  mirrorReady = true; mirrorAll();
+})();
+// Den Browser bitten, die Daten dauerhaft zu behalten und nicht bei Platzmangel zu löschen
+if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 render(); scrollGrid();
 }
