@@ -1247,19 +1247,78 @@ function addrLabel(p){
   const sub = [!isStreet && p.name ? street : '', place].filter(Boolean).join(', ') || p.state || '';
   return { title, sub, full: [title, sub].filter(Boolean).join(', ') };
 }
+// Kategorien: Tippt man z. B. "Zahnarzt" oder "Apotheke", werden passende Orte in der Nähe gesucht
+const POI_CATS = [
+  [/kita|kindergarten/, 'Kita', ['amenity:kindergarten'], ['Kita','Kindergarten']],
+  [/zahn ?arzt|zahnarztpraxis|kieferorthop/, 'Zahnarzt', ['amenity:dentist','healthcare:dentist'], ['Zahnarzt','Praxis','Dr']],
+  [/tier ?arzt|tierklinik/, 'Tierarzt', ['amenity:veterinary'], ['Tierarzt','Tierklinik','Praxis']],
+  [/ärzt|arzt|praxis|doktor|hausarzt|orthop|augen|haut|frauen|kinder|hno|internist|urolog|neurolog|psycholog|psychother|radiolog/, 'Arzt', ['amenity:doctors','healthcare:doctor','healthcare:psychotherapist'], ['Praxis','Dr','Arzt','Ärzte']],
+  [/apotheke/, 'Apotheke', ['amenity:pharmacy'], ['Apotheke']],
+  [/krankenhaus|klinik|klinikum|notaufnahme/, 'Krankenhaus', ['amenity:hospital','amenity:clinic'], ['Klinik','Krankenhaus','Klinikum']],
+  [/physio|krankengymnast|ergo ?therap|logopäd/, 'Therapie', ['healthcare:physiotherapist','healthcare:occupational_therapist','healthcare:speech_therapist'], ['Physio','Praxis','Therapie']],
+  [/friseur|frisör|barber/, 'Friseur', ['shop:hairdresser'], ['Friseur','Salon','Hair']],
+  [/tankstelle|tanken/, 'Tankstelle', ['amenity:fuel'], ['Tankstelle','Aral','Shell','Total']],
+  [/supermarkt|einkauf/, 'Supermarkt', ['shop:supermarket'], ['Rewe','Edeka','Lidl','Aldi','Kaufland','Netto','Penny']],
+  [/bäcker/, 'Bäckerei', ['shop:bakery'], ['Bäckerei','Bäcker']],
+  [/drogerie/, 'Drogerie', ['shop:chemist'], ['dm','Rossmann']],
+  [/baumarkt/, 'Baumarkt', ['shop:doityourself','shop:hardware'], ['Bauhaus','Obi','Hornbach','toom','Baumarkt']],
+  [/werkstatt|reifen|tüv|dekra/, 'Werkstatt', ['shop:car_repair','shop:tyres','amenity:vehicle_inspection'], ['Auto','Werkstatt','Reifen','TÜV']],
+  [/fitness|gym|studio/, 'Fitness', ['leisure:fitness_centre'], ['Fitness','Gym','McFit','Clever Fit']],
+  [/post|paket|dhl/, 'Post', ['amenity:post_office','amenity:parcel_locker'], ['Post','DHL','Packstation']],
+  [/bank|sparkasse|geldautomat/, 'Bank', ['amenity:bank','amenity:atm'], ['Sparkasse','Volksbank','Bank']],
+  [/restaurant|essen gehen/, 'Restaurant', ['amenity:restaurant'], ['Restaurant']],
+  [/café|cafe|kaffee/, 'Café', ['amenity:cafe'], ['Café','Cafe']],
+  [/rathaus|bürgeramt|bürgerbüro|\bamt\b/, 'Amt', ['amenity:townhall'], ['Rathaus','Bürgerbüro','Amt']],
+  [/bahnhof/, 'Bahnhof', ['railway:station'], ['Bahnhof','Hbf']],
+  [/schule/, 'Schule', ['amenity:school'], ['Schule','Gymnasium','Oberschule']],
+];
+const POI_LABEL = { dentist:'Zahnarzt', doctors:'Arzt', doctor:'Arzt', pharmacy:'Apotheke', hospital:'Krankenhaus', clinic:'Klinik', veterinary:'Tierarzt', physiotherapist:'Physiotherapie', psychotherapist:'Psychotherapie',
+  hairdresser:'Friseur', fuel:'Tankstelle', supermarket:'Supermarkt', bakery:'Bäckerei', chemist:'Drogerie', doityourself:'Baumarkt', hardware:'Baumarkt', car_repair:'Werkstatt', tyres:'Reifen',
+  fitness_centre:'Fitness', post_office:'Post', parcel_locker:'Packstation', bank:'Bank', atm:'Geldautomat', restaurant:'Restaurant', cafe:'Café', fast_food:'Imbiss', townhall:'Amt',
+  station:'Bahnhof', school:'Schule', kindergarten:'Kita', convenience:'Laden', mall:'Einkaufszentrum', cinema:'Kino', swimming_pool:'Schwimmbad', sports_centre:'Sport', university:'Uni', library:'Bibliothek', police:'Polizei' };
+function kmBetween(a, b){ const r = Math.PI/180, x = (b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r), y = (b[0]-a[0])*r; return Math.sqrt(x*x + y*y) * 6371; }
+const fmtKm = k => k < 1 ? Math.round(k*10)*100 + ' m' : (k < 10 ? k.toFixed(1).replace('.', ',') : Math.round(k)) + ' km';
+// Mittelpunkt für "in der Nähe": aktueller Standort (nur bei Stichwortsuche erfragt), sonst Wohnort, sonst Dresden
+async function addrCenter(cat){
+  if (geo['@gps'] && Date.now() - geo['@gps'][2] < 6*3600e3) return geo['@gps'];
+  if (cat){ const g = await Promise.race([coords('@gps').catch(() => null), new Promise(r => setTimeout(() => r(null), 5000))]); if (g) return g; }
+  if (settings.city){ const c = await coords(settings.city).catch(() => null); if (c) return c; }
+  return addrBias();
+}
+async function photon(q, center, tags){
+  const u = `https://photon.komoot.io/api/?lang=de&limit=${tags ? 8 : 5}&lat=${center[0]}&lon=${center[1]}` + (tags ? '&zoom=14&location_bias_scale=0.1' + tags.map(t => '&osm_tag=' + t).join('') : '') + '&q=' + encodeURIComponent(q);
+  const j = await (await fetch(u)).json();
+  return j.features || [];
+}
 async function addrSearch(){
   const q = $('fAddr').value.trim(), box = $('addrSuggest'), my = ++addrReq;
   if (q.length < 3 || !navigator.onLine){ box.innerHTML = ''; $('fAddr').setAttribute('aria-expanded', 'false'); return; }
   try {
-    const [lat, lon] = addrBias();
-    const r = await fetch(`https://photon.komoot.io/api/?lang=de&limit=5&lat=${lat}&lon=${lon}&q=` + encodeURIComponent(q));
-    const j = await r.json();
+    const low = q.toLowerCase(), cat = POI_CATS.find(c => c[0].test(low));
+    const center = await addrCenter(cat);
+    if (my !== addrReq) return;
+    const jobs = [photon(q, center)];
+    if (cat){
+      // Rest nach dem Stichwort (z. B. "Zahnarzt Müller" -> "Müller"); ohne Rest typische Namensteile probieren
+      const rest = low.replace(cat[0], ' ').replace(/\b(in|bei|am|an|der|die|das|nähe|in der nähe)\b/g, ' ').trim();
+      (rest.length >= 2 ? [rest] : cat[3]).forEach(w => jobs.push(photon(w, center, cat[2])));
+    }
+    const res = await Promise.all(jobs.map(j => j.catch(() => [])));
     if (my !== addrReq || document.activeElement !== $('fAddr')) return;
-    const seen = new Set();
-    const list = (j.features || []).map(f => addrLabel(f.properties)).filter(a => a.title && !seen.has(a.full) && seen.add(a.full));
-    box.innerHTML = list.map(a => `<button type="button" role="option" data-addr="${esc(a.full)}">${pinSvg}<span><b>${esc(a.title)}</b>${a.sub ? `<small>${esc(a.sub)}</small>` : ''}</span></button>`).join('')
-      + (list.length ? '<span class="osm">Vorschläge: © OpenStreetMap</span>' : '');
-    $('fAddr').setAttribute('aria-expanded', String(!!list.length));
+    const seen = new Set(), list = [];
+    const add = f => {
+      const p = f.properties, a = addrLabel(p), c = f.geometry && f.geometry.coordinates;
+      if (!a.title || seen.has(a.full)) return;
+      seen.add(a.full);
+      list.push({ ...a, kind: POI_LABEL[p.osm_value] || '', km: c ? kmBetween(center, [c[1], c[0]]) : 99, poi: !!cat && cat[2].includes(p.osm_key + ':' + p.osm_value) });
+    };
+    res.slice(1).flat().forEach(add);
+    const pois = list.splice(0).sort((x, y) => x.km - y.km).slice(0, 6);
+    res[0].forEach(add);
+    const all = [...pois, ...list].slice(0, 8);
+    box.innerHTML = all.map(a => `<button type="button" role="option" data-addr="${esc(a.full)}">${pinSvg}<span><b>${esc(a.title)}</b><small>${[a.kind, a.sub, a.km < 50 ? fmtKm(a.km) : ''].filter(Boolean).map(esc).join(' · ')}</small></span></button>`).join('')
+      + (all.length ? '<span class="osm">Vorschläge: © OpenStreetMap</span>' : '');
+    $('fAddr').setAttribute('aria-expanded', String(!!all.length));
   } catch(e) { box.innerHTML = ''; }
 }
 $('fAddr').addEventListener('input', () => { clearTimeout(addrTimer); addrTimer = setTimeout(addrSearch, 280); });
