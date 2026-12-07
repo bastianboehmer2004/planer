@@ -109,6 +109,8 @@ h1{font-size:34px;line-height:41px;font-weight:700;margin:4px 0 2px;letter-spaci
 .field input::placeholder,.field textarea::placeholder{color:var(--label3)}
 .field input[type=date],.field input[type=time]{-webkit-appearance:none;appearance:none;color:var(--blue)}
 .clear-x{color:var(--label2);font-size:15px;min-height:44px}
+.travel-info{min-height:0;padding-top:0;padding-bottom:10px;margin-top:-6px;font-size:14px;color:var(--label2);justify-content:flex-end;text-align:right}
+.field.travel-info::before{display:none}
 .pickrow{cursor:pointer}
 .pickrow label{flex:1;width:auto}
 .field input.pick{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:1;padding:0;margin:0;cursor:pointer;font-size:16px}
@@ -388,6 +390,7 @@ h1{background:linear-gradient(90deg,var(--label) 0%,color-mix(in srgb,var(--labe
     <div class="field pickrow" id="timeField"><label for="fTime">Beginn</label><span class="pill" data-pill="fTime"></span><input id="fTime" type="time" class="pick"></div>
     <div class="field pickrow" id="endTimeField"><label for="fEndTime">Ende</label><span class="pill" data-pill="fEndTime"></span><input id="fEndTime" type="time" class="pick"></div>
     <div class="field" id="travelField"><label for="fTravel">Fahrzeit</label><select id="fTravel" class="inline"><option value="">Keine</option><option value="5">5 Min.</option><option value="10">10 Min.</option><option value="15">15 Min.</option><option value="20">20 Min.</option><option value="25">25 Min.</option><option value="30">30 Min.</option><option value="40">40 Min.</option><option value="45">45 Min.</option><option value="60">1 Std.</option><option value="75">1 Std. 15 Min.</option><option value="90">1 Std. 30 Min.</option><option value="120">2 Std.</option></select></div>
+    <div class="field travel-info hidden" id="travelInfo"></div>
     <div class="field"><label for="fRepeat">Wiederholen</label><select id="fRepeat" class="inline">
       <option value="">Nie</option><option value="daily">Täglich</option><option value="weekly">Wöchentlich</option><option value="biweekly">Alle 2 Wochen</option><option value="monthly">Monatlich</option><option value="yearly">Jährlich</option>
     </select></div>
@@ -433,7 +436,12 @@ h1{background:linear-gradient(90deg,var(--label) 0%,color-mix(in srgb,var(--labe
     <div class="field"><label for="sState">Bundesland</label><select id="sState"></select></div>
   </div>
   <p class="hint">Feiertage erscheinen dunkelgrün im Kalender und in der Heute-Ansicht.</p>
-  <div class="section-title" style="margin-top:0">Wetter</div>
+  <div class="section-title" style="margin-top:0">Fahrzeit</div>
+  <div class="form-group">
+    <div class="field"><label for="sHome">Zuhause</label><input id="sHome" placeholder="Straße Nr., Ort" autocomplete="street-address"></div>
+  </div>
+  <p class="hint">Von hier aus berechnet die App bei jedem Termin mit Adresse automatisch, wie lange du mit dem Auto brauchst und wann du losfahren musst. Routen: OpenStreetMap (ohne aktuellen Verkehr).</p>
+  <div class="section-title">Wetter</div>
   <div class="form-group">
     <div class="field"><label for="sCity">Wohnort</label><input id="sCity" placeholder="z. B. Dresden" autocomplete="address-level2"></div>
     <div class="field"><label for="sWx">Wetter für</label><select id="sWx"><option value="home">Wohnort</option><option value="termin">Ort des Termins</option><option value="gps">Aktuellen Standort</option></select></div>
@@ -1327,13 +1335,13 @@ async function addrSearch(){
       const p = f.properties, a = addrLabel(p), c = f.geometry && f.geometry.coordinates;
       if (!a.title || seen.has(a.full)) return;
       seen.add(a.full);
-      list.push({ ...a, kind: POI_LABEL[p.osm_value] || '', km: c ? kmBetween(center, [c[1], c[0]]) : 99, poi: !!cat && cat[2].includes(p.osm_key + ':' + p.osm_value) });
+      list.push({ ...a, ll: c ? c[1] + ',' + c[0] : '', kind: POI_LABEL[p.osm_value] || '', km: c ? kmBetween(center, [c[1], c[0]]) : 99, poi: !!cat && cat[2].includes(p.osm_key + ':' + p.osm_value) });
     };
     res.slice(1).flat().forEach(add);
     const pois = list.splice(0).sort((x, y) => x.km - y.km).slice(0, 6);
     res[0].forEach(add);
     const all = [...pois, ...list].slice(0, 8);
-    box.innerHTML = all.map(a => `<button type="button" role="option" data-addr="${esc(a.full)}">${pinSvg}<span><b>${esc(a.title)}</b><small>${[a.kind, a.sub, a.km < 50 ? fmtKm(a.km) : ''].filter(Boolean).map(esc).join(' · ')}</small></span></button>`).join('')
+    box.innerHTML = all.map(a => `<button type="button" role="option" data-addr="${esc(a.full)}" data-ll="${a.ll}">${pinSvg}<span><b>${esc(a.title)}</b><small>${[a.kind, a.sub, a.km < 50 ? fmtKm(a.km) : ''].filter(Boolean).map(esc).join(' · ')}</small></span></button>`).join('')
       + (all.length ? '<span class="osm">Vorschläge: © OpenStreetMap</span>' : '');
     $('fAddr').setAttribute('aria-expanded', String(!!all.length));
   } catch(e) { box.innerHTML = ''; }
@@ -1342,7 +1350,54 @@ $('fAddr').addEventListener('input', () => { clearTimeout(addrTimer); addrTimer 
 $('fAddr').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('fAddr')){ $('addrSuggest').innerHTML = ''; addrReq++; } }, 250));
 $('fAddr').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('fAddr').blur(); } });
 // pointerdown statt click, damit die Tastatur nicht vorher zuklappt und die Liste verschiebt
-$('addrSuggest').addEventListener('pointerdown', e => { const b = e.target.closest('[data-addr]'); if (!b) return; e.preventDefault(); $('fAddr').value = b.dataset.addr; $('addrSuggest').innerHTML = ''; addrReq++; $('fAddr').blur(); });
+$('addrSuggest').addEventListener('pointerdown', e => { const b = e.target.closest('[data-addr]'); if (!b) return; e.preventDefault(); $('fAddr').value = b.dataset.addr; $('addrSuggest').innerHTML = ''; addrReq++; addrPicked = b.dataset.addr; $('fAddr').blur(); calcTravel(b.dataset.ll ? b.dataset.ll.split(',').map(Number) : null); });
+$('fAddr').addEventListener('change', () => setTimeout(() => { if ($('fAddr').value.trim() !== addrPicked) calcTravel(null); }, 300));
+
+// ---------- Fahrzeit automatisch ab Zuhause berechnen (OSRM, kostenlos) ----------
+let addrPicked = '', travelReq = 0;
+function setTravel(v){
+  const sel = $('fTravel'); v = v ? String(v) : '';
+  if (v && ![...sel.options].some(o => o.value === v)){
+    const o = document.createElement('option'); o.value = v; o.textContent = fmtDur(+v); o.dataset.extra = 1;
+    const after = [...sel.options].find(x => x.value && +x.value > +v); sel.insertBefore(o, after || null);
+  }
+  sel.value = v;
+}
+const fmtDur = m => m < 60 ? m + ' Min.' : Math.floor(m/60) + ' Std.' + (m%60 ? ' ' + m%60 + ' Min.' : '');
+function travelInfo(t){ $('travelInfo').textContent = t || ''; $('travelInfo').classList.toggle('hidden', !t); }
+async function geocodeOne(q, near){
+  const f = (await photon(q, near || addrBias()))[0];
+  return f ? [f.geometry.coordinates[1], f.geometry.coordinates[0]] : null;
+}
+async function homeCoords(){
+  if (!settings.home) return null;
+  const k = 'home:' + settings.home;
+  if (!geo[k]){ geo[k] = await geocodeOne(settings.home); if (geo[k]) store('planer.geo', geo); }
+  return geo[k] || null;
+}
+async function calcTravel(dest){
+  const addr = $('fAddr').value.trim(), my = ++travelReq;
+  if (!addr){ travelInfo(''); return; }
+  if (!settings.home){ travelInfo('Trag in den Einstellungen dein Zuhause ein, dann rechnet die App die Fahrzeit aus.'); return; }
+  if (!navigator.onLine) return;
+  travelInfo('Fahrzeit wird berechnet …');
+  try {
+    const home = await homeCoords();
+    if (!home){ travelInfo('Dein Zuhause wurde nicht gefunden. Prüfe die Adresse in den Einstellungen.'); return; }
+    dest = dest || await geocodeOne(addr, home);
+    if (my !== travelReq) return;
+    if (!dest){ travelInfo('Adresse nicht gefunden, Fahrzeit bitte selbst wählen.'); return; }
+    const r = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${home[1]},${home[0]};${dest[1]},${dest[0]}?overview=false`)).json();
+    if (my !== travelReq) return;
+    const rt = r.routes && r.routes[0];
+    if (!rt){ travelInfo('Keine Route gefunden, Fahrzeit bitte selbst wählen.'); return; }
+    const min = Math.max(1, Math.round(rt.duration / 60)), km = rt.distance / 1000;
+    // kleiner Puffer für Ampeln, Parkplatzsuche usw., auf 5 Minuten aufgerundet
+    const plan = Math.ceil((min * 1.1 + 3) / 5) * 5;
+    setTravel(plan);
+    travelInfo(`Ab Zuhause ${fmtDur(min)} (${km < 10 ? km.toFixed(1).replace('.', ',') : Math.round(km)} km), mit Puffer ${fmtDur(plan)}`);
+  } catch(e) { if (my === travelReq) travelInfo('Fahrzeit konnte nicht berechnet werden.'); }
+}
 
 let lastStart = '';
 document.querySelectorAll('input.pick').forEach(inp => {
@@ -1376,7 +1431,9 @@ function openSheet(it, presetKind){
   $('fEnd').value = it && it.end || '';
   $('fTime').value = it && it.time || '';
   $('fEndTime').value = it && it.endTime || '';
-  $('fTravel').value = it && it.travel || '';
+  [...$('fTravel').options].filter(o => o.dataset.extra).forEach(o => o.remove());
+  setTravel(it && it.travel || ''); travelInfo(''); addrPicked = it && it.addr || ''; travelReq++;
+  if (it && it.kind==='termin' && it.addr && !it.travel && settings.home) setTimeout(() => calcTravel(null), 400);
   $('fRepeat').value = it && it.repeat || '';
   $('fBday').value = it && it.kind==='geburtstag' ? it.date : '';
   $('fDue').value = it && it.due || '';
@@ -1429,7 +1486,7 @@ $('subList').addEventListener('click', e => {
 $('tplRow').onclick = e => {
   const b = e.target.closest('[data-tpl]'); if (!b) return;
   const t = settings.templates[+b.dataset.tpl];
-  $('fTitle').value = t.title; $('fTime').value = t.time || ''; $('fEndTime').value = t.endTime || ''; $('fTravel').value = t.travel || ''; $('fAddr').value = t.addr || ''; $('fTel').value = t.tel || ''; $('fNotes').value = t.notes || '';
+  $('fTitle').value = t.title; $('fTime').value = t.time || ''; $('fEndTime').value = t.endTime || ''; setTravel(t.travel || ''); $('fAddr').value = t.addr || ''; $('fTel').value = t.tel || ''; $('fNotes').value = t.notes || '';
   if (t.subs) { subsDraft = t.subs.map(s => { const p = parseQty(s); return newSub(p.t, p.qty); }); drawSubs(); }
   if (t.kind !== 'todo'){ $('fAllDay').checked = !t.time; lastStart = t.time || ''; }
   setColor(t.color); updEndTime(); validate();
@@ -1497,7 +1554,7 @@ function drawTplList(){
 $('tplList').onclick = e => { const b = e.target.closest('[data-tpldel]'); if (b){ settings.templates.splice(+b.dataset.tpldel, 1); saveSettings(); drawTplList(); } };
 $('setBtn').onclick = () => {
   document.querySelectorAll('[data-label]').forEach(f => f.value = settings.labels[f.dataset.label] || '');
-  $('sState').value = settings.state; $('sHol').checked = settings.holidays; $('sCity').value = settings.city; $('sWx').value = settings.wx;
+  $('sState').value = settings.state; $('sHol').checked = settings.holidays; $('sCity').value = settings.city; $('sHome').value = settings.home || ''; $('sWx').value = settings.wx;
   const lb = load('planer.lastBackup', 0);
   $('backupHint').textContent = 'Deine Einträge liegen nur auf diesem Gerät. Wichtig: Löschst du das Planer-Symbol vom Home-Bildschirm, löscht das iPhone auch die Einträge. Speichere deshalb ab und zu eine Sicherung, zum Beispiel in iCloud Drive.' + (lb ? ' Letzte Sicherung: ' + new Date(lb).toLocaleDateString('de-DE') + '.' : ' Du hast noch keine Sicherung gespeichert.');
   drawTplList();
@@ -1508,9 +1565,10 @@ $('labelFields').addEventListener('input', e => { const f = e.target.closest('[d
 $('labelFields').addEventListener('change', () => { saveSettings(); render(); });
 $('sState').onchange = () => { settings.state = $('sState').value; saveSettings(); render(); };
 $('sHol').onchange = () => { settings.holidays = $('sHol').checked; saveSettings(); render(); };
+$('sHome').addEventListener('change', () => { settings.home = $('sHome').value.trim(); saveSettings(); });
 $('sCity').addEventListener('change', () => { settings.city = $('sCity').value.trim(); saveSettings(); render(); });
 $('sWx').onchange = () => { settings.wx = $('sWx').value; saveSettings(); render(); };
-$('setDone').onclick = () => { settings.city = $('sCity').value.trim(); saveSettings(); closeSheets(); render(); }; // sichert auch noch nicht bestätigte Eingaben
+$('setDone').onclick = () => { settings.city = $('sCity').value.trim(); settings.home = $('sHome').value.trim(); saveSettings(); closeSheets(); render(); }; // sichert auch noch nicht bestätigte Eingaben
 
 // ---------- Datensicherung ----------
 $('backupSave').onclick = async () => {
