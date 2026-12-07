@@ -1266,8 +1266,24 @@ const POI_CATS = [
   [/fitness|gym|studio/, 'Fitness', ['leisure:fitness_centre'], ['Fitness','Gym','McFit','Clever Fit']],
   [/post|paket|dhl/, 'Post', ['amenity:post_office','amenity:parcel_locker'], ['Post','DHL','Packstation']],
   [/bank|sparkasse|geldautomat/, 'Bank', ['amenity:bank','amenity:atm'], ['Sparkasse','Volksbank','Bank']],
-  [/restaurant|essen gehen/, 'Restaurant', ['amenity:restaurant'], ['Restaurant']],
-  [/café|cafe|kaffee/, 'Café', ['amenity:cafe'], ['Café','Cafe']],
+  [/pizza|pizzeria/, 'Pizzeria', ['amenity:restaurant','amenity:fast_food'], ['Pizza','Pizzeria']],
+  [/döner|imbiss|burger|fast ?food|mcdonald|kebab/, 'Imbiss', ['amenity:fast_food'], ['Döner','Imbiss','Burger','Kebab',"McDonald's"]],
+  [/restaurant|essen gehen|gaststätte|wirtshaus|italiener|grieche|asiat|chinese|vietnames|inder|sushi/, 'Restaurant', ['amenity:restaurant'], ['Restaurant','Gaststätte','Ristorante','Wirtshaus']],
+  [/café|cafe|kaffee|eiscafé|eisdiele/, 'Café', ['amenity:cafe','amenity:ice_cream'], ['Café','Cafe','Eis']],
+  [/\bbar\b|kneipe|pub|cocktail|biergarten/, 'Bar', ['amenity:bar','amenity:pub','amenity:biergarten'], ['Bar','Kneipe','Pub']],
+  [/club|disko|disco/, 'Club', ['amenity:nightclub'], ['Club']],
+  [/kino/, 'Kino', ['amenity:cinema'], ['Kino','Cinema','UFA']],
+  [/theater|oper/, 'Theater', ['amenity:theatre'], ['Theater','Oper']],
+  [/museum/, 'Museum', ['tourism:museum'], ['Museum']],
+  [/hotel|pension|übernacht/, 'Hotel', ['tourism:hotel','tourism:guest_house','tourism:hostel'], ['Hotel','Pension']],
+  [/schwimm|hallenbad|freibad|therme/, 'Schwimmbad', ['leisure:swimming_pool','leisure:sports_centre','leisure:water_park'], ['Bad','Schwimmhalle','Therme']],
+  [/zoo|tierpark/, 'Zoo', ['tourism:zoo'], ['Zoo','Tierpark']],
+  [/bowling|kegel|minigolf|kletter|trampolin/, 'Freizeit', ['leisure:bowling_alley','leisure:miniature_golf','sport:climbing','leisure:amusement_arcade'], ['Bowling','Minigolf','Kletter']],
+  [/spielplatz/, 'Spielplatz', ['leisure:playground'], ['Spielplatz']],
+  [/einkaufszentrum|center|shopping/, 'Einkaufszentrum', ['shop:mall'], ['Center','Galerie','Park']],
+  [/polizei/, 'Polizei', ['amenity:police'], ['Polizei']],
+  [/bibliothek|bücherei/, 'Bibliothek', ['amenity:library'], ['Bibliothek','Bücherei']],
+  [/kirche/, 'Kirche', ['amenity:place_of_worship'], ['Kirche']],
   [/rathaus|bürgeramt|bürgerbüro|\bamt\b/, 'Amt', ['amenity:townhall'], ['Rathaus','Bürgerbüro','Amt']],
   [/bahnhof/, 'Bahnhof', ['railway:station'], ['Bahnhof','Hbf']],
   [/schule/, 'Schule', ['amenity:school'], ['Schule','Gymnasium','Oberschule']],
@@ -1275,7 +1291,8 @@ const POI_CATS = [
 const POI_LABEL = { dentist:'Zahnarzt', doctors:'Arzt', doctor:'Arzt', pharmacy:'Apotheke', hospital:'Krankenhaus', clinic:'Klinik', veterinary:'Tierarzt', physiotherapist:'Physiotherapie', psychotherapist:'Psychotherapie',
   hairdresser:'Friseur', fuel:'Tankstelle', supermarket:'Supermarkt', bakery:'Bäckerei', chemist:'Drogerie', doityourself:'Baumarkt', hardware:'Baumarkt', car_repair:'Werkstatt', tyres:'Reifen',
   fitness_centre:'Fitness', post_office:'Post', parcel_locker:'Packstation', bank:'Bank', atm:'Geldautomat', restaurant:'Restaurant', cafe:'Café', fast_food:'Imbiss', townhall:'Amt',
-  station:'Bahnhof', school:'Schule', kindergarten:'Kita', convenience:'Laden', mall:'Einkaufszentrum', cinema:'Kino', swimming_pool:'Schwimmbad', sports_centre:'Sport', university:'Uni', library:'Bibliothek', police:'Polizei' };
+  station:'Bahnhof', school:'Schule', kindergarten:'Kita', convenience:'Laden', mall:'Einkaufszentrum', cinema:'Kino', swimming_pool:'Schwimmbad', sports_centre:'Sport', university:'Uni', library:'Bibliothek', police:'Polizei', bar:'Bar', pub:'Kneipe', biergarten:'Biergarten', nightclub:'Club', ice_cream:'Eiscafé', theatre:'Theater', museum:'Museum', hotel:'Hotel', guest_house:'Pension', hostel:'Hostel',
+  water_park:'Freizeitbad', zoo:'Zoo', bowling_alley:'Bowling', miniature_golf:'Minigolf', playground:'Spielplatz', place_of_worship:'Kirche', attraction:'Sehenswürdigkeit' };
 function kmBetween(a, b){ const r = Math.PI/180, x = (b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r), y = (b[0]-a[0])*r; return Math.sqrt(x*x + y*y) * 6371; }
 const fmtKm = k => k < 1 ? Math.round(k*10)*100 + ' m' : (k < 10 ? k.toFixed(1).replace('.', ',') : Math.round(k)) + ' km';
 // Mittelpunkt für "in der Nähe": aktueller Standort (nur bei Stichwortsuche erfragt), sonst Wohnort, sonst Dresden
