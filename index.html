@@ -1017,13 +1017,14 @@ document.addEventListener('pointerup', finishDrag);
 document.addEventListener('pointercancel', finishDrag);
 
 // ---------- Heute ----------
+const foldHead = (key, label, n) => `<button class="day-toggle" data-dayopen="${key}" aria-expanded="${openDays.has(key)}"><span>${esc(label)}</span><span class="count">${n}</span><svg width="12" height="12" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 1.5L7 5l-3.5 3.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button>`;
 function renderHeute(){
   const t = today(), m = addDays(t,1), all = occ(t, addDays(t,14));
   const todos = items.filter(i => i.kind==='todo' && !i.done);
   const dueTodos = todos.filter(i => i.due && i.due <= t).sort((a,b) => a.due.localeCompare(b.due));
   const w = wxHtml(placeOf(null), t, true);
   const hr = new Date().getHours(), hello = hr < 5 ? 'Gute Nacht' : hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Guten Tag' : 'Guten Abend';
-  let h = `<h1>Heute</h1><p class="subtitle"><span class="hello">${hello}</span> · ${esc(new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))}${w ? ' · ' + w : ''}</p>` + nextCard(all.filter(o => o.start <= m));
+  let h = `<h1>Heute</h1><p class="subtitle"><span class="hello">${hello}</span> · ${esc(new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))}${w ? ' · ' + w : ''}</p>` + nextCard(all.filter(o => o.start <= t));
   const occT = all.filter(o => o.start <= t), timedT = occT.filter(o => o.it.kind==='termin' && o.it.time && o.start===t);
   h += title('Termine heute', occT.length);
   if (timedT.length >= 2){
@@ -1034,13 +1035,17 @@ function renderHeute(){
     const rowsT = dayRows(t, null, occT);
     h += rowsT.length ? group(rowsT) : emptyRow('Heute stehen keine Termine an.');
   }
-  if (dueTodos.length) h += title('Fällige To-dos', dueTodos.length) + group(dueTodos.map(todoRow));
+  h += title('To-dos heute', dueTodos.length);
+  h += dueTodos.length ? group(dueTodos.map(todoRow)) : emptyRow('Heute ist nichts fällig.');
+  // Alles ab morgen: standardmäßig zugeklappt, per Tipp aufklappbar
   const rowsM = [...holidaysOn(m).map(holidayRow), ...all.filter(o => o.start===m).map(o => occRow(o, m))];
-  if (rowsM.length) h += title('Morgen') + group(rowsM);
   const seen = new Set();
   const later = all.filter(o => o.start > m && !seen.has(o.it.id) && seen.add(o.it.id));
-  if (later.length) h += title('Nächste 2 Wochen', later.length) + group(later.map(o => occRow(o, null, true)));
-  if (todos.length > dueTodos.length) h += `<div style="margin-top:16px"><button class="link-btn" data-go="todos">${todos.length - dueTodos.length} weitere To-dos ansehen</button></div>`;
+  const moreTodos = todos.filter(i => !dueTodos.includes(i)).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+  if (rowsM.length || later.length || moreTodos.length) h += '<div style="height:20px"></div>';
+  if (rowsM.length) h += foldHead('h-morgen', 'Morgen', rowsM.length) + (openDays.has('h-morgen') ? group(rowsM) : '');
+  if (later.length) h += foldHead('h-later', 'Nächste 2 Wochen', later.length) + (openDays.has('h-later') ? group(later.map(o => occRow(o, null, true))) : '');
+  if (moreTodos.length) h += foldHead('h-todos', 'Spätere To-dos', moreTodos.length) + (openDays.has('h-todos') ? group(moreTodos.map(todoRow)) : '');
   if (!items.length) h += `<div class="empty"><b>Noch nichts geplant</b>Tippe oben auf Plus, um deinen ersten Termin, dein erstes To-do oder einen Geburtstag einzutragen.</div>`;
   return h;
 }
@@ -1154,7 +1159,7 @@ function renderTodos(){
   const now = open.filter(i => i.due && i.due <= t), undated = open.filter(i => !i.due), later = {};
   open.filter(i => i.due > t).forEach(i => (later[i.due] = later[i.due] || []).push(i));
   h += title('Heute', now.length) + (now.length ? todoTimeline(now, 'todo-due') : emptyRow(open.length ? 'Für heute ist nichts mehr offen.' : 'Alles erledigt. Stark!'));
-  const dayHead = (key, label, n) => `<button class="day-toggle" data-dayopen="${key}" aria-expanded="${openDays.has(key)}"><span>${esc(label)}</span><span class="count">${n}</span><svg width="12" height="12" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 1.5L7 5l-3.5 3.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button>`;
+  const dayHead = foldHead;
   const days = Object.keys(later).sort();
   if (days.length || undated.length) h += title('Später', open.length - now.length);
   days.forEach(d => {
