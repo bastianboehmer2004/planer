@@ -154,7 +154,35 @@ h1{font-size:34px;line-height:41px;font-weight:700;margin:4px 0 2px;letter-spaci
 @media (prefers-color-scheme: dark){:root{--holiday:rgb(76,175,110);--holiday-bg:rgba(76,175,110,.18)}}
 .topbar{justify-content:space-between}
 .circle-btn.plain{color:var(--label)}
-.tab{min-width:84px}
+.tab{min-width:78px}
+.tab-ic{position:relative;display:block;height:24px}
+.tab-badge{position:absolute;top:-4px;left:15px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:12px;line-height:18px;font-weight:600;text-align:center}
+.mail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.mail-head .subtitle{margin-bottom:4px}
+.mail-status{color:var(--label2);font-size:13px;line-height:18px;margin:0 0 12px}
+.mail-err{color:var(--red);font-size:15px;line-height:20px;margin:0 0 12px}
+.mail-setup{background:var(--card);border-radius:16px;padding:16px;margin-top:8px;box-shadow:var(--card-shadow)}
+.mail-setup>b{font-size:20px;line-height:25px;display:block;margin-bottom:6px}
+.mail-setup p{color:var(--label2);font-size:15px;line-height:20px;margin:0 0 12px}
+.mail-setup a{color:var(--blue);word-break:break-all}
+.mail-setup .form-group{margin-bottom:12px;background:var(--fill)}
+.mail-card{background:var(--card);border-radius:16px;padding:14px 16px;margin:0 0 12px;box-shadow:var(--card-shadow)}
+.mail-from,.mail-subj{font-size:13px;line-height:18px;color:var(--label2)}
+.mail-subj{margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail-title{font-size:17px;line-height:22px;font-weight:600;margin-top:2px}
+.mail-same{font-size:13px;line-height:18px;color:var(--orange);margin-top:4px}
+.mail-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.mail-actions button{min-height:44px;padding:0 18px;border-radius:999px;font-weight:600;font-size:15px}
+.mail-add{flex:1}
+.mail-x{width:44px;padding:0!important;display:grid;place-items:center}
+#mailUrlIn{text-align:left;width:100%}
+.mail-add{background:var(--blue);color:#fff}
+.mail-sec{background:var(--fill);color:var(--blue)}
+.mail-foot{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px}
+.mail-foot a{display:inline-flex;align-items:center;text-decoration:none}
+.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin svg{animation:none}}
 .row.termin{padding-left:16px}
 .bar{flex:none;width:4px;align-self:stretch;border-radius:2px;margin:1px 0}
 .time{flex:none;width:52px;font-size:15px;line-height:22px;color:var(--label2);font-variant-numeric:tabular-nums}
@@ -378,6 +406,10 @@ h1{background:linear-gradient(90deg,var(--label) 0%,color-mix(in srgb,var(--labe
     <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="1.8" fill="currentColor"/><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="5" cy="18" r="1.8" fill="currentColor"/><path d="M10 6h10M10 12h10M10 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     To-dos
   </button>
+  <button class="tab" role="tab" data-tab="mail" id="mailTab" aria-selected="false">
+    <span class="tab-ic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 7l8.5 6 8.5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="tab-badge hidden" id="mailBadge" aria-hidden="true"></span></span>
+    Mail
+  </button>
 </nav>
 
 <div class="backdrop" id="backdrop"></div>
@@ -462,6 +494,12 @@ h1{background:linear-gradient(90deg,var(--label) 0%,color-mix(in srgb,var(--labe
     <div class="field"><label for="sKey">Groq-Schlüssel</label><input id="sKey" placeholder="gsk_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
   </div>
   <p class="hint">Damit wertet die kostenlose KI von Groq aus, was du sprichst oder einfügst. Schlüssel bekommst du auf <a href="https://console.groq.com/keys" target="_blank" rel="noopener" style="color:var(--blue)">console.groq.com/keys</a>.</p>
+  <div class="section-title">Gmail</div>
+  <div class="form-group">
+    <div class="field"><label for="sMail">Link</label><input id="sMail" placeholder="https://script.google.com/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></div>
+    <div class="field"><label for="sMailColor">Farbe</label><select id="sMailColor"></select></div>
+  </div>
+  <p class="hint">Damit zeigt der Reiter „Mail“ Termine aus deinem Gmail. Einrichtung: <a href="gmail.html" target="_blank" rel="noopener" style="color:var(--blue)">Anleitung öffnen</a></p>
   <div class="section-title">Wetter</div>
   <div class="form-group">
     <div class="field"><label for="sCity">Wohnort</label><input id="sCity" placeholder="z. B. Dresden" autocomplete="address-level2"></div>
@@ -580,7 +618,7 @@ let items = load(KEY, []);
 items.forEach(i => { if (i.kind === 'aufgabe'){ i.kind = 'todo'; i.due = i.date || ''; delete i.date; delete i.time; } if (!i.color) i.color = 'blau'; });
 const settings = Object.assign({ state:'SN', holidays:true, labels:{}, city:'', wx:'termin', templates:[] }, load('planer.settings', {}));
 if (!settings.greenInit){ settings.labels.gruen = settings.labels.gruen || 'Urlaub'; settings.greenInit = true; }
-let tab = load('planer.tab', 'heute'); if (!['heute','kalender','todos'].includes(tab)) tab = 'heute';
+let tab = load('planer.tab', 'heute'); if (!['heute','kalender','todos','mail'].includes(tab)) tab = 'heute';
 let calView = load('planer.calView', 'monat');
 let filter = new Set(), showDone = false, openSubs = new Set(), moveOpen = null, openDays = new Set();
 let calMonth = new Date(); calMonth.setDate(1);
@@ -1174,11 +1212,12 @@ function renderTodos(){
 }
 
 function render(){
-  $('view').innerHTML = tab==='heute' ? renderHeute() : tab==='kalender' ? renderKalender() : renderTodos();
+  $('view').innerHTML = tab==='heute' ? renderHeute() : tab==='kalender' ? renderKalender() : tab==='mail' ? renderMail() : renderTodos();
+  mailBadge();
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab===tab));
   if ($('searchSheet').classList.contains('open')) renderSearch();
 }
-function setTab(t){ tab = t; store('planer.tab', tab); render(); window.scrollTo(0,0); scrollGrid(); }
+function setTab(t){ tab = t; store('planer.tab', tab); render(); window.scrollTo(0,0); scrollGrid(); if (t==='mail') mailMaybeRefresh(); }
 function scrollGrid(){ const g = $('gridDay'); if (g){ const n = new Date(); const hr = selDay===today() ? Math.max(0, n.getHours()-1) : 7; window.scrollTo(0, g.offsetTop + hr*48 - 120); } }
 
 let checkBusy = false;
@@ -1476,7 +1515,7 @@ $('fHasDue').onchange = () => { if ($('fHasDue').checked && !$('fDue').value) $(
 $('fDate').addEventListener('change', () => { if (!$('fDate').value) $('fDate').value = today(); if ($('fMulti').checked && $('fEnd').value <= $('fDate').value) $('fEnd').value = addDays($('fDate').value, 1); updPills(); });
 $('fEnd').addEventListener('change', () => { if ($('fEnd').value && $('fEnd').value <= $('fDate').value) $('fEnd').value = addDays($('fDate').value, 1); updPills(); });
 function openSheet(it, presetKind){
-  editing = it || null;
+  editing = it || null; pendingMail = null;
   $('sheetTitle').textContent = it ? 'Bearbeiten' : 'Neuer Eintrag';
   $('saveBtn').textContent = it ? 'Fertig' : 'Hinzufügen';
   const k = it ? it.kind : presetKind || (tab==='todos' ? 'todo' : 'termin');
@@ -1562,7 +1601,8 @@ $('saveBtn').onclick = () => {
   else if (kind==='todo') data = { ...base, due:$('fHasDue').checked ? $('fDue').value : '', addr:$('fAddr').value.trim(), tel:$('fTel').value.trim(), subs:subsDraft.filter(s => s.t.trim()), date:undefined, end:undefined, time:undefined, endTime:undefined, repeat:undefined };
   else data = { ...base, date:$('fBday').value, end:'', time:'', repeat:'', addr:'', tel:'', due:undefined, subs:undefined };
   if (editing) Object.assign(editing, data);
-  else items.push({ id: uid(), created: Date.now(), done:false, ...data });
+  else items.push({ id: uid(), created: Date.now(), done:false, ...data, ...(pendingMail && kind==='termin' ? { mailKey: pendingMail } : {}) });
+  if (!editing && pendingMail){ mailMark(pendingMail, 'taken'); pendingMail = null; }
   save(); closeSheets();
   if (!editing && kind==='todo' && tab==='kalender') setTab('todos'); else render();
 };
@@ -1609,6 +1649,7 @@ $('tplList').onclick = e => { const b = e.target.closest('[data-tpldel]'); if (b
 $('setBtn').onclick = () => {
   document.querySelectorAll('[data-label]').forEach(f => f.value = settings.labels[f.dataset.label] || '');
   $('sState').value = settings.state; $('sHol').checked = settings.holidays; $('sCity').value = settings.city; $('sHome').value = settings.home || ''; $('sKey').value = settings.aiKey || ''; $('sWx').value = settings.wx;
+  $('sMail').value = settings.mailUrl || ''; $('sMailColor').innerHTML = COLORS.map(([n]) => `<option value="${n}">${esc(labelOf(n))}</option>`).join(''); $('sMailColor').value = settings.mailColor || 'blau';
   const lb = load('planer.lastBackup', 0);
   $('backupHint').textContent = 'Deine Einträge liegen nur auf diesem Gerät. Wichtig: Löschst du das Planer-Symbol vom Home-Bildschirm, löscht das iPhone auch die Einträge. Speichere deshalb ab und zu eine Sicherung, zum Beispiel in iCloud Drive.' + (lb ? ' Letzte Sicherung: ' + new Date(lb).toLocaleDateString('de-DE') + '.' : ' Du hast noch keine Sicherung gespeichert.');
   drawTplList();
@@ -1621,9 +1662,12 @@ $('sState').onchange = () => { settings.state = $('sState').value; saveSettings(
 $('sHol').onchange = () => { settings.holidays = $('sHol').checked; saveSettings(); render(); };
 $('sKey').addEventListener('change', () => { settings.aiKey = $('sKey').value.trim(); saveSettings(); });
 $('sHome').addEventListener('change', () => { settings.home = $('sHome').value.trim(); saveSettings(); });
+function saveMailUrl(){ const v = $('sMail').value.trim(); if (v === (settings.mailUrl || '')) return; settings.mailUrl = v; mailSugs = { at: 0, list: [] }; store('planer.mailSugs', mailSugs); saveSettings(); }
+$('sMail').addEventListener('change', saveMailUrl);
+$('sMailColor').addEventListener('change', () => { settings.mailColor = $('sMailColor').value; saveSettings(); });
 $('sCity').addEventListener('change', () => { settings.city = $('sCity').value.trim(); saveSettings(); render(); });
 $('sWx').onchange = () => { settings.wx = $('sWx').value; saveSettings(); render(); };
-$('setDone').onclick = () => { settings.city = $('sCity').value.trim(); settings.home = $('sHome').value.trim(); settings.aiKey = $('sKey').value.trim(); saveSettings(); closeSheets(); render(); }; // sichert auch noch nicht bestätigte Eingaben
+$('setDone').onclick = () => { settings.city = $('sCity').value.trim(); settings.home = $('sHome').value.trim(); settings.aiKey = $('sKey').value.trim(); saveMailUrl(); saveSettings(); closeSheets(); render(); }; // sichert auch noch nicht bestätigte Eingaben
 
 // ---------- Datensicherung ----------
 $('backupSave').onclick = async () => {
@@ -1861,6 +1905,239 @@ $('dictGo').onclick = async () => {
   } catch(e) { dictMsg(aiError(e)); $('dictGo').disabled = false; }
 };
 
+// ---------- Mail: Termine aus Gmail (über ein Google-Apps-Skript im eigenen Konto) ----------
+const MAIL_GUIDE = 'gmail.html';
+let mailSugs = load('planer.mailSugs', { at: 0, list: [] });
+let mailParsed = load('planer.mailParsed', {});
+let mailSeen = load('planer.mailSeen', {});
+let mailBusy = false, mailErr = '', mailNote = '', showHidden = false, pendingMail = null;
+const MONTHS = { jan:1, januar:1, feb:2, februar:2, 'mär':3, maer:3, mrz:3, 'märz':3, maerz:3, apr:4, april:4, mai:5, jun:6, juni:6, jul:7, juli:7, aug:8, august:8, sep:9, sept:9, september:9, okt:10, oktober:10, nov:11, november:11, dez:12, dezember:12 };
+const HAS_DATE = /\b\d{1,2}\.\s?\d{1,2}\.|\b\d{1,2}\.\s?(jan|feb|mär|mae|mrz|apr|mai|jun|jul|aug|sep|okt|nov|dez)|\d{4}-\d{2}-\d{2}|\b(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|morgen)\b|\d{1,2}[:.]\d{2}\s*uhr/i;
+const CANCEL = /absage|abgesagt|storniert|stornierung|cancel+ed|annulliert/i;
+function mailFromName(v){ const m = String(v || '').match(/^\s*"?([^"<]+?)"?\s*</); return (m ? m[1] : String(v || '').replace(/@.*/, '')).trim(); }
+function mailAgo(iso){ const d = daysBetween(isoDate(new Date(iso)), today()); return d <= 0 ? 'heute' : d === 1 ? 'gestern' : `vor ${d} Tagen`; }
+function cleanSubject(s){
+  return String(s || '').replace(/^\s*((re|aw|wg|fwd?|antw)\s*:\s*)+/i, '')
+    .replace(/\b(ihre?|deine?|neue[rn]?)\b\s*/gi, '')
+    .replace(/(termin|buchungs|reservierungs)?(bestätigung|erinnerung|buchung|vereinbarung|info(rmation)?)\b\s*(für|zu[mr]?|bei|:|-|–)?\s*/gi, '')
+    .replace(/^\s*(termin|reservierung)\s*(für|zu[mr]?|bei|:|-|–)\s*/i, '')
+    .replace(/\s+am\s+\d.*$/i, '').replace(/^[\s:–\-|]+|[\s:–\-|]+$/g, '').trim();
+}
+// Ohne KI: erstes Datum mit Uhrzeit aus Betreff und Text
+function mailRules(m){
+  if (CANCEL.test(m.betreff)) return [];
+  const src = (m.betreff + '\n' + m.text).replace(/ /g, ' ');
+  const y0 = new Date(m.datum).getFullYear();
+  let date = '', idx = -1, len = 0, mm;
+  const re1 = /\b(\d{1,2})\.\s?(\d{1,2})\.(\s?(\d{2,4}))?/g, re2 = /\b(\d{1,2})\.\s?([a-zäA-ZÄ]{3,9})\.?\s?(\d{4})?/g, re3 = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
+  const cands = [];
+  while ((mm = re1.exec(src))){ let y = mm[4] ? +mm[4] : y0; if (y < 100) y += 2000; cands.push([mm.index, y, +mm[2], +mm[1], mm[0].length]); }
+  while ((mm = re2.exec(src))){ const mo = MONTHS[mm[2].toLowerCase()]; if (mo) cands.push([mm.index, mm[3] ? +mm[3] : y0, mo, +mm[1], mm[0].length]); }
+  while ((mm = re3.exec(src))) cands.push([mm.index, +mm[1], +mm[2], +mm[3], 10]);
+  cands.sort((a, b) => a[0] - b[0]);
+  for (const [i, y, mo, d, l] of cands){
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) continue;
+    let iso = `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    if (iso < isoDate(new Date(m.datum)) && !/\d{4}/.test(src.slice(i, i + 14))) iso = `${y+1}` + iso.slice(4);
+    if (iso >= today()){ date = iso; idx = i; len = l; break; }
+  }
+  if (!date) return [];
+  const near = src.slice(idx + len, idx + len + 120), tm = near.match(/\b(\d{1,2}):(\d{2})\b|\b(\d{1,2})\.(\d{2})\s*Uhr/i);
+  const th = tm && (tm[1] || tm[3]), tmin = tm && (tm[2] || tm[4]);
+  const time = tm && +th < 24 && +tmin < 60 ? String(th).padStart(2,'0') + ':' + tmin : '';
+  const am = src.match(/([A-ZÄÖÜ][\wäöüß.\- ]{2,40}(straße|str\.|weg|platz|allee|gasse|ring|damm|ufer|markt)\s*\d+\s*[a-z]?)\s*,?\s*(\d{5}\s+[A-ZÄÖÜ][\wäöüß\- ]{2,30})/);
+  const ttl = cleanSubject(m.betreff);
+  return [{ title: ttl.length > 2 ? ttl.slice(0, 80) : 'Termin bei ' + mailFromName(m.von), date, time, endTime: '', end: '', addr: am ? (am[1] + ', ' + am[3]).replace(/\s+/g, ' ').trim() : '', tel: '', notes: '' }];
+}
+// Kalender-Einträge (.ics) und strukturierte Daten (schema.org) sind am genauesten
+function mailStructured(m){
+  const out = [];
+  (m.ics || []).forEach(t => {
+    if (/METHOD:CANCEL|STATUS:CANCELLED/i.test(t)) return;
+    parseIcs(t).forEach(e => out.push({ title: e.title, date: e.date, time: e.time, endTime: e.endTime, end: e.end, addr: e.addr, tel: '', notes: '' }));
+  });
+  (m.ld || []).forEach(raw => {
+    try {
+      let d = JSON.parse(raw); d = Array.isArray(d) ? d : d['@graph'] || [d];
+      d.forEach(x => {
+        if (/Cancel/i.test(x.reservationStatus || '')) return;
+        const ev = x.reservationFor || x;
+        const start = x.startTime || x.startDate || ev.startDate || ev.startTime || x.checkinTime || x.checkinDate;
+        if (!start || !/^\d{4}-\d{2}-\d{2}/.test(start)) return;
+        const s = new Date(start), hasT = /T\d/.test(start), endRaw = ev.endDate || x.endTime;
+        const loc = ev.location || ev.address || {}, a = loc.address || loc;
+        const addr = typeof a === 'string' ? a : [a.streetAddress, [a.postalCode, a.addressLocality].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+        out.push({ title: String(ev.name || loc.name || cleanSubject(m.betreff) || 'Termin').slice(0, 80), date: hasT ? isoDate(s) : start.slice(0, 10),
+          time: hasT ? String(s.getHours()).padStart(2,'0') + ':' + String(s.getMinutes()).padStart(2,'0') : '',
+          endTime: hasT && endRaw && /T\d/.test(endRaw) ? (e => String(e.getHours()).padStart(2,'0') + ':' + String(e.getMinutes()).padStart(2,'0'))(new Date(endRaw)) : '',
+          end: '', addr: [loc.name && typeof a !== 'string' ? loc.name : '', addr].filter(Boolean).join(', '), tel: x.telephone || '', notes: '' });
+      });
+    } catch(e) {}
+  });
+  return out;
+}
+function mailPrompt(m){
+  const d = new Date(m.datum);
+  return `Du liest eine E-Mail und findest darin feste Termine für den Empfänger, zum Beispiel Terminbestätigungen (Arzt, Zahnarzt, Werkstatt, Friseur, Behörde), Reservierungen, Einladungen, Veranstaltungen, Tickets, Vorstellungsgespräche oder Liefertermine, bei denen er da sein muss.
+Die E-Mail kam am ${d.toLocaleDateString('de-DE', { weekday:'long' })}, ${isoDate(d)}. Relative Angaben (morgen, nächsten Dienstag) beziehen sich auf dieses Datum. Heute ist ${today()}.
+Keine Einträge für: Werbung, Newsletter, Rechnungen, Versand ohne festen Termin, Fristen ohne Termin, abgesagte oder stornierte Termine. Wurde ein Termin verschoben, gib nur den neuen an. Wenn kein Termin drin ist: {"termine":[]}.
+titel: kurz und klar auf Deutsch, mit Art und Name, z. B. "Zahnarzt Dr. Müller", "Reifenwechsel Autohaus Schulz", "Tisch im Ristorante Roma". Ohne Datum.
+ort: vollständige Adresse aus der Mail (Straße Nr., PLZ Ort), sonst Name des Ortes, sonst null.
+notiz: wichtige Hinweise in einem Satz (z. B. "Versichertenkarte mitbringen", Buchungsnummer), sonst null.
+Antworte NUR mit JSON: {"termine":[{"titel":"","datum":"JJJJ-MM-TT","bis":"JJJJ-MM-TT oder null","uhrzeit":"HH:MM oder null","ende":"HH:MM oder null","ort":null,"telefon":null,"notiz":null}]}`;
+}
+async function mailAi(m){
+  let lastErr;
+  const models = [...new Set((settings.aiModel ? [settings.aiModel] : []).concat(AI_MODELS))];
+  for (const model of models){
+    try {
+      const j = await groq('/chat/completions', { model, temperature: 0.1, response_format: { type: 'json_object' },
+        messages: [{ role:'system', content: mailPrompt(m) }, { role:'user', content: `Von: ${m.von}\nBetreff: ${m.betreff}\n\n${m.text.slice(0, 2500)}` }] });
+      const raw = j.choices[0].message.content || '', data = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+      return (Array.isArray(data.termine) ? data.termine : []).filter(e => isDate(e.datum)).map(e => {
+        const time = isTime(e.uhrzeit);
+        return { title: String(e.titel || cleanSubject(m.betreff) || 'Termin').slice(0, 80), date: e.datum, time, endTime: time ? isTime(e.ende) : '', end: isDate(e.bis) && e.bis > e.datum ? e.bis : '', addr: e.ort ? String(e.ort) : '', tel: e.telefon ? String(e.telefon) : '', notes: e.notiz ? String(e.notiz) : '' };
+      });
+    } catch(e) { lastErr = e; if (e.status === 401 || e.status === 429 || !navigator.onLine) throw e; }
+  }
+  throw lastErr || new Error('ai');
+}
+async function mailAnalyse(m){
+  const c = mailParsed[m.id];
+  if (c && (c.src !== 'rules' || !settings.aiKey)) return c.s;
+  let s = mailStructured(m), src = 'struct';
+  if (!s.length){
+    if (CANCEL.test(m.betreff) || !HAS_DATE.test(m.betreff + ' ' + m.text)){ s = []; src = 'none'; }
+    else if (settings.aiKey){ s = await mailAi(m); src = 'ai'; }
+    else { s = mailRules(m); src = 'rules'; }
+  }
+  mailParsed[m.id] = { src, s };
+  return s;
+}
+function mailKnown(s){
+  // Schon im Kalender? Gleicher Tag und gleiche Uhrzeit oder ähnlicher Titel
+  const w = s.title.toLowerCase().split(/\W+/).filter(x => x.length > 3);
+  return items.some(i => i.kind === 'termin' && i.date === s.date && ((s.time && i.time === s.time) || w.some(x => i.title.toLowerCase().includes(x))));
+}
+async function mailFetch(quiet){
+  if (!settings.mailUrl || mailBusy) return;
+  mailBusy = true; mailErr = ''; mailNote = ''; if (!quiet || tab === 'mail') render();
+  try {
+    const r = await fetch(settings.mailUrl, { cache: 'no-store' });
+    const ct = r.headers.get('content-type') || '';
+    if (!r.ok || !ct.includes('json')) throw Object.assign(new Error('mail'), { kind: 'link' });
+    const j = await r.json();
+    if (!j.ok || !Array.isArray(j.mails)) throw Object.assign(new Error('mail'), { kind: 'link' });
+    const list = [], keep = {};
+    for (const m of j.mails){
+      let s;
+      try { s = await mailAnalyse(m); }
+      catch(e) {
+        if (e.status === 401){ mailNote = 'Dein Groq-Schlüssel stimmt nicht, darum habe ich ohne KI gesucht. Prüfe ihn in den Einstellungen.'; }
+        else if (e.status === 429){ mailNote = 'Die kostenlose KI braucht eine Pause. Ein paar Mails werte ich beim nächsten Aktualisieren aus.'; }
+        s = mailRules(m); mailParsed[m.id] = { src: 'rules', s };
+      }
+      keep[m.id] = mailParsed[m.id];
+      s.forEach((x, n) => list.push({ ...x, key: m.id + '#' + n, msg: m.id, thread: m.thread, from: mailFromName(m.von), subject: m.betreff, mailDate: m.datum }));
+    }
+    mailParsed = keep; store('planer.mailParsed', mailParsed);
+    // Doppelte (Bestätigung + Erinnerung zum selben Termin) zusammenfassen
+    const seen = new Set();
+    mailSugs = { at: Date.now(), list: list.sort((a, b) => b.mailDate.localeCompare(a.mailDate)).filter(s => { const k = s.date + s.time + s.title.toLowerCase().slice(0, 12); if (seen.has(k)) return false; seen.add(k); return true; }) };
+    store('planer.mailSugs', mailSugs);
+  } catch(e) {
+    mailErr = e.kind === 'link' ? 'Der Link funktioniert nicht. Prüfe, ob du ihn ganz kopiert hast und ob bei der Bereitstellung „Zugriff: Jeder“ eingestellt ist.' : navigator.onLine ? 'Gmail ist gerade nicht erreichbar. Versuch es gleich noch mal.' : 'Keine Internetverbindung.';
+  }
+  mailBusy = false; render();
+}
+function mailOpen(){ return (mailSugs.list || []).filter(s => s.date >= today() && !mailSeen[s.key] && !mailKnown(s)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)); }
+function mailBadge(){
+  const n = settings.mailUrl ? mailOpen().length : 0, b = $('mailBadge');
+  b.textContent = n > 9 ? '9+' : n; b.classList.toggle('hidden', !n);
+  $('mailTab').setAttribute('aria-label', n ? `Mail, ${n} neue Vorschläge` : 'Mail');
+}
+function mailMark(key, v){ mailSeen[key] = v; const valid = new Set((mailSugs.list || []).map(s => s.key)); Object.keys(mailSeen).forEach(k => { if (!valid.has(k) && k !== key) delete mailSeen[k]; }); store('planer.mailSeen', mailSeen); }
+function mailItem(s){
+  return { kind: 'termin', title: s.title, color: settings.mailColor || 'blau', date: s.date, end: s.end || '', time: s.time || '', endTime: s.time ? (s.endTime || addMin(s.time, 60)) : '', repeat: '', addr: s.addr || '', tel: s.tel || '',
+    notes: [s.notes, `Aus Gmail: ${s.subject} (${s.from})`].filter(Boolean).join('\n'), mailKey: s.key };
+}
+function renderMail(){
+  let h = `<div class="mail-head"><div><h1>Mail</h1><p class="subtitle">Termine aus deinem Gmail</p></div>`;
+  if (!settings.mailUrl){
+    return h + `</div><div class="mail-setup">
+      <b>Gmail verbinden</b>
+      <p>Der Planer findet dann Terminbestätigungen, Reservierungen und Einladungen in deinem Gmail. Mit einem Tipp landen sie im Kalender.</p>
+      <p>Das richtest du einmalig am Computer ein, es ist kostenlos und dauert etwa 5 Minuten. Öffne dort diese Anleitung:<br><a href="${MAIL_GUIDE}" target="_blank" rel="noopener">bastianboehmer2004.github.io/planer/gmail.html</a></p>
+      <div class="form-group"><div class="field"><label for="mailUrlIn" class="sr">Link</label><input id="mailUrlIn" placeholder="Link einfügen (endet auf /exec)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></div></div>
+      ${mailErr ? `<p class="mail-err" role="alert">${esc(mailErr)}</p>` : ''}
+      <button class="big-btn" id="mailConnect">Verbinden</button>
+    </div>`;
+  }
+  h += `<button class="circle-btn plain${mailBusy ? ' spin' : ''}" id="mailRefresh" aria-label="Aktualisieren"${mailBusy ? ' disabled' : ''}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
+  const status = mailBusy ? 'Suche in Gmail …' : mailSugs.at ? 'Aktualisiert ' + (Date.now() - mailSugs.at < 90e3 ? 'gerade eben' : new Date(mailSugs.at).toLocaleString('de-DE', { weekday:'short', hour:'2-digit', minute:'2-digit' }) + ' Uhr') : '';
+  h += `<p class="mail-status" aria-live="polite">${esc(status)}</p>`;
+  if (mailErr) h += `<p class="mail-err" role="alert">${esc(mailErr)}</p>`;
+  if (mailNote) h += `<p class="mail-status">${esc(mailNote)}</p>`;
+  if (!settings.aiKey) h += `<p class="mail-status">Tipp: Mit dem Groq-Schlüssel (Einstellungen › Sprechen) erkennt der Planer Termine in Mails viel genauer.</p>`;
+  const open = mailOpen();
+  if (!open.length && !mailBusy) h += `<div class="empty"><b>Keine neuen Termine</b>In deinen Mails der letzten 60 Tage habe ich nichts Neues gefunden. Neue Terminbestätigungen erscheinen hier automatisch.</div>`;
+  h += open.map(s => {
+    const tm = s.time ? s.time + (s.endTime ? '–' + s.endTime : '') + ' Uhr' : 'Ganztägig';
+    const dt = s.end ? fmtDate(s.date) + ' bis ' + fmtDate(s.end) : fmtDate(s.date, true);
+    const same = items.filter(i => i.kind === 'termin' && i.date === s.date && i.time).map(i => i.time + ' ' + i.title);
+    return `<article class="mail-card">
+      <div class="mail-from">${esc(s.from)} · ${esc(mailAgo(s.mailDate))}</div>
+      <div class="mail-title">${esc(s.title)}</div>
+      <div class="meta"><span>${esc(dt)}</span><span>${esc(tm)}</span></div>
+      ${s.addr ? `<a class="map-btn" href="${mapsUrl(s.addr)}" target="_blank" rel="noopener">${pinSvg}<span>${esc(s.addr)}</span></a>` : ''}
+      ${same.length ? `<div class="mail-same">Am selben Tag: ${esc(same.slice(0, 2).join(', '))}</div>` : ''}
+      <div class="mail-subj">${esc(s.subject)}</div>
+      <div class="mail-actions">
+        <button class="mail-add" data-mailadd="${esc(s.key)}">Eintragen</button>
+        <button class="mail-sec" data-mailedit="${esc(s.key)}">Prüfen</button>
+        <button class="mail-sec mail-x" data-mailno="${esc(s.key)}" aria-label="Ausblenden"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      </div>
+    </article>`;
+  }).join('');
+  const hidden = Object.values(mailSeen).filter(v => v === 'no').length;
+  h += `<div class="mail-foot">${hidden ? `<button class="link-btn" id="mailUnhide">Ausgeblendete wieder anzeigen (${hidden})</button>` : ''}
+    <a class="link-btn" href="https://mail.google.com/" target="_blank" rel="noopener">Gmail öffnen</a></div>`;
+  return h;
+}
+function mailClick(e){
+  const q = s => e.target.closest(s); let el;
+  if (q('#mailConnect')){
+    const v = ($('mailUrlIn').value || '').trim();
+    if (!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec/.test(v)){ mailErr = 'Das ist nicht der richtige Link. Er beginnt mit https://script.google.com/ und endet auf /exec.'; render(); return true; }
+    settings.mailUrl = v; saveSettings(); mailFetch(); return true;
+  }
+  if (q('#mailRefresh')){ mailFetch(); return true; }
+  if (q('#mailUnhide')){ Object.keys(mailSeen).forEach(k => { if (mailSeen[k] === 'no') delete mailSeen[k]; }); store('planer.mailSeen', mailSeen); render(); return true; }
+  const find = k => (mailSugs.list || []).find(s => s.key === k);
+  if ((el = q('[data-mailadd]'))){
+    const s = find(el.dataset.mailadd); if (!s) return true;
+    const it = { id: uid(), created: Date.now(), done: false, ...mailItem(s) };
+    items.push(it); mailMark(s.key, 'taken'); save(); render();
+    showToast(`Eingetragen: ${lower(fmtDate(s.date))}${s.time ? ', ' + s.time + ' Uhr' : ''}`, () => { items = items.filter(i => i !== it); delete mailSeen[s.key]; store('planer.mailSeen', mailSeen); save(); render(); });
+    travelFor(it).then(() => { if (it.travel && items.includes(it)){ save(); render(); } });
+    return true;
+  }
+  if ((el = q('[data-mailedit]'))){
+    const s = find(el.dataset.mailedit); if (!s) return true;
+    openSheet(mailItem(s));
+    editing = null; pendingMail = s.key; $('sheetTitle').textContent = 'Neuer Termin'; $('saveBtn').textContent = 'Hinzufügen'; $('deleteBtn').classList.add('hidden'); validate();
+    return true;
+  }
+  if ((el = q('[data-mailno]'))){
+    const k = el.dataset.mailno; mailMark(k, 'no'); render();
+    showToast('Ausgeblendet', () => { delete mailSeen[k]; store('planer.mailSeen', mailSeen); render(); });
+    return true;
+  }
+  return false;
+}
+$('view').addEventListener('click', e => { if (tab === 'mail') mailClick(e); });
+function mailMaybeRefresh(){ if (settings.mailUrl && !document.hidden && Date.now() - (mailSugs.at || 0) > 15 * 60e3) mailFetch(true); }
+
 // Nach unten wischen schließt ein Blatt
 [sheet, setSheet, searchSheet, dictSheet].forEach(s => {
   let sy = null;
@@ -1868,7 +2145,7 @@ $('dictGo').onclick = async () => {
   s.addEventListener('touchend', e => { if (sy!==null && e.changedTouches[0].clientY - sy > 90) closeSheets(); sy = null; });
 });
 // Bei Rückkehr in die App (z. B. am nächsten Tag) neu zeichnen
-document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); else if (mirrorReady) mirrorAll(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ render(); mailMaybeRefresh(); } else if (mirrorReady) mirrorAll(); });
 // iPhone: Safari-Tab und Home-Bildschirm-App haben getrennte Speicher
 if (/iP(hone|ad|od)/.test(navigator.userAgent) && navigator.standalone === false && !sessionStorage.getItem('planer.safariOk')) $('safariWarn').classList.remove('hidden');
 $('safariOk').onclick = () => { sessionStorage.setItem('planer.safariOk', 1); $('safariWarn').classList.add('hidden'); };
@@ -1894,7 +2171,7 @@ store(KEY, items); store('planer.settings', settings);
 // Den Browser bitten, die Daten dauerhaft zu behalten und nicht bei Platzmangel zu löschen
 if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-render(); scrollGrid();
+render(); scrollGrid(); mailMaybeRefresh();
 }
 </script>
 </body>
