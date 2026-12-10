@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planer: Gmail verbinden</title>
+<style>
+:root{--bg:rgb(242,242,247);--card:#fff;--label:#000;--label2:rgba(60,60,67,.6);--blue:rgb(0,122,255);--sep:rgba(60,60,67,.18)}
+@media (prefers-color-scheme: dark){:root{--bg:#000;--card:rgb(28,28,30);--label:#fff;--label2:rgba(235,235,245,.6);--blue:rgb(10,132,255);--sep:rgba(84,84,88,.6)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--label);font:17px/22px -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:24px max(16px,env(safe-area-inset-left)) 48px}
+main{max-width:720px;margin:0 auto}
+h1{font-size:34px;line-height:41px;margin:0 0 4px}
+.sub{color:var(--label2);margin:0 0 24px}
+h2{font-size:20px;line-height:25px;margin:28px 0 10px}
+ol{background:var(--card);border-radius:12px;margin:0;padding:12px 16px 12px 40px}
+li{padding:8px 0;border-bottom:.5px solid var(--sep)}
+li:last-child{border:0}
+b{font-weight:600}
+.note{background:var(--card);border-radius:12px;padding:14px 16px;color:var(--label2);font-size:15px;line-height:20px}
+code{font:14px/18px ui-monospace,Consolas,monospace}
+pre{background:var(--card);border-radius:12px;padding:14px 16px;overflow:auto;max-height:260px;margin:0}
+button{font:inherit;font-weight:600;border:0;border-radius:999px;background:var(--blue);color:#fff;min-height:44px;padding:0 20px;cursor:pointer;margin:0 0 10px}
+a{color:var(--blue)}
+</style>
+</head>
+<body>
+<main>
+<h1>Gmail verbinden</h1>
+<p class="sub">Einmalig, dauert etwa 5 Minuten. Am besten am Computer.</p>
+
+<div class="note">Du legst in deinem eigenen Google-Konto ein kleines, kostenloses Skript an. Es sucht in deinem Gmail nach Terminbestätigungen und Einladungen und gibt nur diese an deinen Planer weiter. Es liest nur, es schickt, löscht oder ändert keine Mails. Niemand außer dir bekommt die Daten.</div>
+
+<h2>1. Skript anlegen</h2>
+<ol>
+  <li>Öffne <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> und melde dich mit deinem Gmail-Konto an. Es öffnet sich ein neues Projekt.</li>
+  <li>Tippe oben links auf <b>Unbenanntes Projekt</b> und nenne es <b>Planer Gmail</b>.</li>
+  <li>Im großen Textfeld steht schon etwas (<code>function myFunction…</code>). Klicke hinein, drücke <b>Strg + A</b> und dann <b>Entf</b>, damit es leer ist.</li>
+  <li>Klicke hier unten auf <b>Code kopieren</b>, gehe zurück und drücke im leeren Feld <b>Strg + V</b>.</li>
+  <li>Drücke <b>Strg + S</b> zum Speichern.</li>
+</ol>
+
+<h2>2. Als Web-App freigeben</h2>
+<ol>
+  <li>Klicke oben rechts auf den blauen Knopf <b>Bereitstellen</b> und dann auf <b>Neue Bereitstellung</b>.</li>
+  <li>Klicke links neben „Typ auswählen" auf das <b>Zahnrad</b> und wähle <b>Web-App</b>.</li>
+  <li>Stelle ein: <b>Ausführen als: Ich</b> und <b>Zugriff: Jeder</b>. Dann <b>Bereitstellen</b>.</li>
+  <li>Klicke auf <b>Zugriff autorisieren</b> und wähle dein Google-Konto.</li>
+  <li>Es kommt die Warnung <b>„Google hat diese App nicht überprüft"</b>. Das ist normal, weil du die App selbst geschrieben hast. Klicke auf <b>Erweitert</b> und dann auf <b>Zu Planer Gmail wechseln (unsicher)</b>, danach auf <b>Zulassen</b>.</li>
+  <li>Jetzt siehst du die <b>Web-App-URL</b> (sie endet auf <code>/exec</code>). Klicke darunter auf <b>Kopieren</b>.</li>
+</ol>
+
+<h2>3. Link in den Planer</h2>
+<ol>
+  <li>Schick dir den Link selbst, zum Beispiel per Mail an dich oder über WhatsApp Web an dich selbst.</li>
+  <li>Öffne auf dem iPhone den <b>Planer über das Symbol auf dem Home-Bildschirm</b> und tippe unten auf <b>Mail</b>.</li>
+  <li>Kopiere den Link aus deiner Nachricht, füge ihn ins Feld ein und tippe auf <b>Verbinden</b>. Fertig.</li>
+</ol>
+<p class="note" style="margin-top:12px">Behalte den Link für dich: Wer ihn hat, könnte die gefundenen Termin-Mails abrufen. Falls er doch mal in falsche Hände kommt: Im Skript auf <b>Bereitstellen › Bereitstellungen verwalten</b> gehen und die Bereitstellung archivieren.</p>
+
+<h2>Der Code</h2>
+<button id="copy">Code kopieren</button>
+<pre><code id="code">Wird geladen …</code></pre>
+</main>
+<script>
+let code = '';
+fetch('gmail-skript.txt', { cache: 'no-store' }).then(r => r.text()).then(t => { code = t; document.getElementById('code').textContent = t; });
+document.getElementById('copy').onclick = async e => {
+  try { await navigator.clipboard.writeText(code); }
+  catch (_) { const r = document.createRange(); r.selectNodeContents(document.getElementById('code')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); }
+  e.target.textContent = 'Kopiert';
+  setTimeout(() => { e.target.textContent = 'Code kopieren'; }, 2000);
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+/**
+ * Planer – Gmail-Brücke (Version 1)
+ *
+ * Dieses kleine Skript läuft kostenlos in deinem eigenen Google-Konto.
+ * Es sucht in deinem Gmail nach Mails, in denen Termine stecken könnten
+ * (Terminbestätigungen, Reservierungen, Einladungen, Kalender-Dateien),
+ * und gibt sie nur an deine Planer-App weiter.
+ *
+ * Es LIEST nur. Es verschickt, löscht oder verändert keine Mails.
+ */
+
+// Wie viele Tage zurück gesucht wird
+var TAGE = 60;
+// Höchstens so viele Unterhaltungen
+var MAX = 40;
+
+var SUCHE = 'newer_than:' + TAGE + 'd -in:sent -in:chats -in:spam -in:trash -category:promotions -category:social (' + [
+  'termin', 'termine', 'termins', 'terminbestätigung', 'terminbuchung', 'terminerinnerung', 'terminvereinbarung',
+  'terminänderung', 'terminverschiebung', 'buchungsbestätigung', 'reservierung', 'reservierungsbestätigung',
+  'einladung', 'sprechstunde', 'untersuchung', 'behandlung', 'vorstellungsgespräch', 'veranstaltung',
+  'appointment', 'booking', 'reservation', 'invitation', 'filename:ics', 'filename:vcs'
+].join(' OR ') + ')';
+
+function doGet() {
+  var mails = [];
+  var threads = GmailApp.search(SUCHE, 0, MAX);
+  var grenze = new Date(Date.now() - TAGE * 864e5);
+  threads.forEach(function (t) {
+    var msgs = t.getMessages().filter(function (m) { return m.getDate() >= grenze; }).slice(-3);
+    msgs.forEach(function (m) {
+      try { mails.push(lies(m, t)); } catch (e) { /* eine kaputte Mail überspringen */ }
+    });
+  });
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, v: 1, mails: mails }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function lies(m, t) {
+  var text = (m.getPlainBody() || '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/[ \t ]+/g, ' ')
+    .replace(/\n\s*\n+/g, '\n')
+    .trim()
+    .slice(0, 3000);
+  var ics = [];
+  m.getAttachments({ includeInlineImages: false }).forEach(function (a) {
+    var n = (a.getName() || '').toLowerCase(), typ = (a.getContentType() || '').toLowerCase();
+    if (ics.length < 2 && (/\.(ics|vcs)$/.test(n) || typ.indexOf('calendar') >= 0)) {
+      ics.push(a.getDataAsString().slice(0, 20000));
+    }
+  });
+  var ld = [];
+  var html = m.getBody() || '';
+  var re = /<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi, r;
+  while ((r = re.exec(html)) && ld.length < 3) ld.push(r[1].slice(0, 5000));
+  return {
+    id: m.getId(),
+    thread: t.getId(),
+    datum: m.getDate().toISOString(),
+    von: m.getFrom(),
+    betreff: m.getSubject(),
+    text: text,
+    ics: ics,
+    ld: ld
+  };
+}
